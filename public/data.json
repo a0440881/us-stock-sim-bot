@@ -1,11 +1,7 @@
 {
   "lastUpdated": "2026-12-08",
-  "cash": 100000.0,
+  "cash": 80288.8,
   "navHistory": [
-    {
-      "date": "2026-12-08",
-      "nav": 100000.0
-    },
     {
       "date": "2026-12-08",
       "nav": 100000.0
@@ -14,108 +10,127 @@
   "watchlist": [
     {
       "ticker": "NVDA",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 138.81,
+      "ma20": 156.86,
+      "ma50": 194.41,
+      "rsi": 39.9,
+      "status": "AVOID",
+      "reason": "均線空頭排列，避開風險"
     },
     {
       "ticker": "MSFT",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 450.0,
+      "ma20": 500.55,
+      "ma50": 515.95,
+      "rsi": 16.3,
+      "status": "DIP",
+      "reason": "RSI超賣達16.3，抄底觀察"
     },
     {
       "ticker": "GOOGL",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
+      "price": 285.39,
+      "ma20": 285.28,
+      "ma50": 311.35,
+      "rsi": 44.9,
       "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "reason": "區間震盪整理(RSI 44.9)"
     },
     {
       "ticker": "AAPL",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 345.87,
+      "ma20": 351.12,
+      "ma50": 344.52,
+      "rsi": 38.0,
+      "status": "HOLD",
+      "reason": "守穩50MA中期支撐(344.52)"
     },
     {
       "ticker": "TSLA",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 410.65,
+      "ma20": 390.34,
+      "ma50": 382.28,
+      "rsi": 56.5,
+      "status": "BUY",
+      "reason": "多頭排列動能健康(RSI 56.5)"
     },
     {
       "ticker": "MU",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
+      "price": 727.08,
+      "ma20": 708.67,
+      "ma50": 855.25,
+      "rsi": 45.9,
       "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "reason": "區間震盪整理(RSI 45.9)"
     },
     {
       "ticker": "ISRG",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
+      "price": 421.63,
+      "ma20": 430.32,
+      "ma50": 429.48,
+      "rsi": 40.2,
       "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "reason": "區間震盪整理(RSI 40.2)"
     },
     {
       "ticker": "BAC",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 46.8,
+      "ma20": 48.75,
+      "ma50": 50.66,
+      "rsi": 26.0,
+      "status": "DIP",
+      "reason": "RSI超賣達26.0，抄底觀察"
     },
     {
       "ticker": "KO",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 95.72,
+      "ma20": 96.36,
+      "ma50": 92.72,
+      "rsi": 37.7,
+      "status": "HOLD",
+      "reason": "守穩50MA中期支撐(92.72)"
     },
     {
       "ticker": "SPY",
-      "price": NaN,
-      "ma20": NaN,
-      "ma50": NaN,
-      "rsi": NaN,
-      "status": "WATCH",
-      "reason": "區間震盪整理中（RSI nan），等待方向突破"
+      "price": 728.08,
+      "ma20": 734.08,
+      "ma50": 753.89,
+      "rsi": 40.4,
+      "status": "AVOID",
+      "reason": "均線空頭排列，避開風險"
     }
   ],
-  "positions": [],
-  "trades": [],
+  "positions": [
+    {
+      "ticker": "TSLA",
+      "shares": 48,
+      "avgCost": 410.65,
+      "currentPrice": 410.65,
+      "highestPrice": 410.65
+    }
+  ],
+  "trades": [
+    {
+      "date": "2026-12-08",
+      "action": "BUY",
+      "ticker": "TSLA",
+      "shares": 48,
+      "price": 410.65,
+      "pnl": 0.0,
+      "note": "多頭排列動能健康(RSI 56.5)"
+    }
+  ],
   "weeklyReview": {
-    "weekLabel": "初始建倉週",
-    "summary": "系統已部署完成，等待首個交易日排程掃描美股並執行自動建倉。",
+    "weekLabel": "週度覆盤 (2026-12-08)",
+    "summary": "總淨值 $100,000.00（報酬 +0.00%），持有 1 檔，現金 80.3%。",
     "goodDecisions": [
-      "嚴格執行純美股現股與單一標的 20% 倉位上限"
+      "嚴格執行20%單一倉位上限與純現股風控",
+      "空頭標的自動歸類避開，過濾逆勢風險"
     ],
     "badDecisions": [
-      "尚無交易紀錄"
+      "震盪市道中觀望標的尚未出現突破買點"
     ],
     "improvements": [
-      "持續追蹤均線動能與移動停利參數表現"
+      "每週六自動校準RSI門檻與移動停利參數"
     ]
   }
 }
