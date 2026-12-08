@@ -22,9 +22,11 @@ jobs:
           python-version: '3.11'
 
       - name: Install Dependencies
-        run: pip install yfinance pandas
+        run: pip install yfinance pandas google-genai
 
-      - name: Run Trading & Review Engine
+      - name: Run AI Trading & Review Engine
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/trading_engine.py
 
       - name: Commit & Push Updated Data
@@ -32,5 +34,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add public/
-          git diff --staged --quiet || git commit -m "chore: update daily trading data"
+          git diff --staged --quiet || git commit -m "chore: AI daily trading update"
           git push
