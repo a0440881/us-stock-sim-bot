@@ -1,6 +1,7 @@
 import json, math, os, re
 from datetime import datetime, timezone, timedelta
 import yfinance as yf
+from google import genai
 
 TZ = timezone(timedelta(hours=8))
 NOW = datetime.now(TZ)
@@ -23,22 +24,34 @@ def get_rsi(series, p=14):
     rsi = (100 - (100 / (1 + up / dn.replace(0, float("nan"))))).dropna()
     return 50.0 if rsi.empty else snum(rsi.iloc[-1], 1, 50.0)
 
-def main():
-    if os.path.exists(DATA_FILE):
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            db = json.load(f)
-    else:
-        db = {"cash": 100000.0, "navHistory": [], "positions": [], "trades": []}
+def ask_gemini(market_list, cash, positions, trades):
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return None
+    try:
+        client = genai.Client(api_key=api_key)
+        prompt = (
+            f"你是專業美股量化基金經理人。今天日期:{TODAY}，可用現金:${cash}，目前持倉:{json.dumps(positions, ensure_ascii=False)}，"
+            f"最近成交:{json.dumps(trades[:10], ensure_ascii=False)}，今日行情:{json.dumps(market_list, ensure_ascii=False)}。"
+            "規則:1.純美股現股嚴禁期權，單一標的上限總淨值20%，不買SPY。2.依技術與盤勢給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與繁體中文專業理由reason(30字內)。"
+            "3.生成本週覆盤weeklyReview。請只輸出純JSON物件，格式:"
+            '{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
+        )
+        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        txt = re.sub(r"^```json|```$", "", res.text.strip(), flags=re.MULTILINE).strip()
+        return json.loads(txt)
+    except Exception:
+        return None
 
+def main():
+    db = json.load(open(DATA_FILE, "r", encoding="utf-8")) if os.path.exists(DATA_FILE) else {"cash": 100000.0, "navHistory": [], "positions": [], "trades": []}
     wlist, pmap = [], {}
     for tk in TICKERS:
         tkr = yf.Ticker(tk)
         hist = tkr.history(period="6mo", interval="1d", auto_adjust=False)
-        if hist is None or hist.empty:
+        if hist is None or hist.empty or len(hist["Close"].dropna()) < 50:
             continue
         c = hist["Close"].dropna()
-        if len(c) < 50:
-            continue
         live_px = snum(getattr(tkr.fast_info, "last_price", 0.0))
         px = live_px if live_px > 0 else snum(c.iloc[-1])
         c.iloc[-1] = px
@@ -46,17 +59,8 @@ def main():
         if px <= 0 or m20 <= 0 or m50 <= 0:
             continue
         pmap[tk] = px
-        if px > m20 > m50 and 50 <= rsi <= 70:
-            st, rsn = "BUY", f"多頭排列動能健康(RSI {rsi})"
-        elif px > m50 and rsi < 75:
-            st, rsn = "HOLD", f"守穩50MA中期支撐({m50})"
-        elif rsi < 32 and px < m20:
-            st, rsn = "DIP", f"RSI超賣達{rsi}，抄底觀察"
-        elif px < m20 and m20 < m50:
-            st, rsn = "AVOID", "均線空頭排列，避開風險"
-        else:
-            st, rsn = "WATCH", f"區間震盪整理(RSI {rsi})"
-        wlist.append({"ticker": tk, "price": px, "ma20": m20, "ma50": m50, "rsi": rsi, "status": st, "reason": rsn})
+        st = "BUY" if (px > m20 > m50 and 50 <= rsi <= 70) else ("HOLD" if (px > m50 and rsi < 75) else ("DIP" if (rsi < 32 and px < m20) else ("AVOID" if px < m20 < m50 else "WATCH")))
+        wlist.append({"ticker": tk, "price": px, "ma20": m20, "ma50": m50, "rsi": rsi, "status": st, "reason": f"均線與RSI({rsi})量化初篩"})
 
     cash = snum(db.get("cash", 100000.0))
     pos_list, trades, kept = db.get("positions", []), db.get("trades", []), []
@@ -72,44 +76,44 @@ def main():
         else:
             kept.append(p)
 
+    ai_out = ask_gemini(wlist, cash, kept, trades)
+    buy_targets = []
+    if ai_out and isinstance(ai_out.get("watchlist"), list):
+        ai_map = {x["ticker"]: x for x in ai_out["watchlist"] if "ticker" in x}
+        for item in wlist:
+            if item["ticker"] in ai_map:
+                item["status"] = ai_map[item["ticker"]].get("status", item["status"])
+                item["reason"] = "[AI] " + ai_map[item["ticker"]].get("reason", item["reason"])
+        buy_targets = [t for t in ai_out.get("buyTickers", []) if t != "SPY"]
+    else:
+        buy_targets = [i["ticker"] for i in wlist if i["status"] == "BUY" and i["ticker"] != "SPY"]
+
     pos_list = kept
     held = {p["ticker"] for p in pos_list}
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
-    for it in wlist:
-        tk = it["ticker"]
-        if it["status"] == "BUY" and tk != "SPY" and tk not in held:
+    for tk in buy_targets:
+        if tk in pmap and tk not in held:
+            px = pmap[tk]
             bud = min(nav * 0.20, cash)
-            sh = int(bud // it["price"]) if bud >= it["price"] * 2 else 0
+            sh = int(bud // px) if bud >= px * 2 else 0
             if sh > 0:
-                cash = round(cash - sh * it["price"], 2)
-                pos_list.append({"ticker": tk, "shares": sh, "avgCost": it["price"], "currentPrice": it["price"], "highestPrice": it["price"]})
+                cash = round(cash - sh * px, 2)
+                pos_list.append({"ticker": tk, "shares": sh, "avgCost": px, "currentPrice": px, "highestPrice": px})
                 held.add(tk)
-                trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": it["price"], "pnl": 0.0, "note": it["reason"]})
+                rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "AI決策買進")
+                trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": rsn})
 
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
     hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY] + [{"date": TODAY, "nav": nav}]
-    ret = ((nav - 100000.0) / 100000.0) * 100
-    cpct = (cash / nav) * 100 if nav > 0 else 100.0
-    db.update({
-        "lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": pos_list, "trades": trades[:50], "navHistory": hist[-90:],
-        "weeklyReview": {
-            "weekLabel": f"週度覆盤 ({TODAY})",
-            "summary": f"總淨值 ${nav:,.2f}（報酬 {ret:+.2f}%），持有 {len(pos_list)} 檔，現金 {cpct:.1f}%。",
-            "goodDecisions": ["嚴格執行20%單一倉位上限與純現股風控", "空頭標的自動歸類避開，過濾逆勢風險"],
-            "badDecisions": ["震盪市道中觀望標的尚未出現突破買點"],
-            "improvements": ["每週六自動校準RSI門檻與移動停利參數"]
-        }
-    })
+    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"覆盤 ({TODAY})", "summary": f"總淨值 ${nav:,.2f}，持有 {len(pos_list)} 檔。", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["持續觀察"]}
+    db.update({"lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": pos_list, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
 
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        f.write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
+    open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
     if os.path.exists(HTML_FILE):
-        with open(HTML_FILE, "r", encoding="utf-8") as f:
-            html = f.read()
+        html = open(HTML_FILE, "r", encoding="utf-8").read()
         emb = json.dumps(db, ensure_ascii=False, allow_nan=False)
         html = re.sub(r"window\.EMBEDDED_DATA\s*=\s*\{.*?\};", lambda _: f"window.EMBEDDED_DATA = {emb};", html, flags=re.DOTALL)
-        with open(HTML_FILE, "w", encoding="utf-8") as f:
-            f.write(html)
+        open(HTML_FILE, "w", encoding="utf-8").write(html)
 
 if __name__ == "__main__":
     main()
