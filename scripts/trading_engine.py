@@ -38,7 +38,7 @@ def ask_gemini(market_list, cash, positions):
             '輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
         )
         cfg = types.GenerateContentConfig(response_mime_type="application/json")
-        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt, config=cfg)
+        res = client.models.generate_content(model="gemini-4-hydrogen", contents=prompt, config=cfg)
         return json.loads(res.text), "OK"
     except Exception as e:
         print("GEMINI_ERROR:", str(e))
