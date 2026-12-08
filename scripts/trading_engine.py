@@ -32,13 +32,17 @@ def main():
 
     wlist, pmap = [], {}
     for tk in TICKERS:
-        df = yf.download(tk, period="6mo", interval="1d", progress=False)
-        if df is None or df.empty:
+        tkr = yf.Ticker(tk)
+        hist = tkr.history(period="6mo", interval="1d", auto_adjust=False)
+        if hist is None or hist.empty:
             continue
-        c = df["Close"].squeeze().dropna()
+        c = hist["Close"].dropna()
         if len(c) < 50:
             continue
-        px, m20, m50, rsi = snum(c.iloc[-1]), snum(c.rolling(20).mean().iloc[-1]), snum(c.rolling(50).mean().iloc[-1]), get_rsi(c)
+        live_px = snum(getattr(tkr.fast_info, "last_price", 0.0))
+        px = live_px if live_px > 0 else snum(c.iloc[-1])
+        c.iloc[-1] = px
+        m20, m50, rsi = snum(c.rolling(20).mean().iloc[-1]), snum(c.rolling(50).mean().iloc[-1]), get_rsi(c)
         if px <= 0 or m20 <= 0 or m50 <= 0:
             continue
         pmap[tk] = px
