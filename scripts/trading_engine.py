@@ -11,7 +11,10 @@ NOW = datetime.now(TZ_ASIA)
 TODAY_STR = NOW.strftime("%Y-%m-%d")
 IS_SATURDAY = NOW.weekday() == 5
 
-WATCHLIST_TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO", "SPY"]
+WATCHLIST_TICKERS = [
+    "NVDA", "MSFT", "GOOGL", "AAPL", "TSLA",
+    "MU", "ISRG", "BAC", "KO", "SPY"
+]
 MAX_POS_PCT = 0.20
 STOP_LOSS_PCT = -0.07
 TRAIL_ACTIVATE = 0.12
@@ -55,9 +58,9 @@ def load_data():
             "weeklyReview": {
                 "weekLabel": "初始建倉週",
                 "summary": "系統已部署完成，開始追蹤美股並執行自動建倉。",
-                "goodDecisions": ["嚴格執行純美股現股與單一標的 20% 倉位上限"],
+                "goodDecisions": ["嚴格執行純美股現股與單一標的 20% 上限"],
                 "badDecisions": ["尚無交易紀錄"],
-                "improvements": ["持續追蹤均線動能與移動停利參數表現"]
+                "improvements": ["持續追蹤均線動能與移動停利表現"]
             }
         }
     with open(DATA_PATH, "r", encoding="utf-8") as f:
@@ -87,10 +90,44 @@ def analyze_market():
 
         if curr_price > ma20 and ma20 > ma50 and 50 <= rsi <= 70:
             status = "BUY"
-            reason = f"多頭排列且動能健康（站上 20MA {ma20}，RSI {rsi}）"
+            reason = f"多頭排列且動能健康(RSI {rsi})"
         elif curr_price > ma50 and rsi < 75:
             status = "HOLD"
-            reason = f"守穩 50MA 中期支撐（{ma50}），趨勢維持偏多"
+            reason = f"守穩50MA中期支撐({ma50})"
         elif rsi < 32 and curr_price < ma20:
             status = "DIP"
-            reason = f"RSI 超賣達 {rsi}，進入左側分批
+            reason = f"RSI超賣達{rsi}，進入抄底觀察區"
+        elif curr_price < ma20 and ma20 < ma50:
+            status = "AVOID"
+            reason = "均線空頭排列，避開下行風險"
+        else:
+            status = "WATCH"
+            reason = f"區間震盪整理中(RSI {rsi})"
+
+        results.append({
+            "ticker": ticker,
+            "price": curr_price,
+            "ma20": ma20,
+            "ma50": ma50,
+            "rsi": rsi,
+            "status": status,
+            "reason": reason
+        })
+    return results, price_map
+
+
+def run_engine():
+    data = load_data()
+    watchlist, price_map = analyze_market()
+    data["watchlist"] = watchlist
+    data["lastUpdated"] = TODAY_STR
+
+    cash = safe_num(data.get("cash", 100000.0), 2, 100000.0)
+    positions = data.get("positions", [])
+    trades = data.get("trades", [])
+
+    remaining_positions = []
+    for pos in positions:
+        tk = pos["ticker"]
+        curr = price_map.get(tk, safe_num(pos["currentPrice"], 2))
+        pos["currentPrice"] =
