@@ -6,7 +6,7 @@ from google.genai import types
 
 TZ = timezone(timedelta(hours=8))
 TODAY = datetime.now(TZ).strftime("%Y-%m-%d")
-TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO", "SPY"]
+FALLBACK_TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"]
 MODELS = ["gemini-4-hydrogen", "gemini-4-neon"]
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
@@ -25,20 +25,14 @@ def get_rsi(s, p=14):
     r = (100 - (100 / (1 + up / dn.replace(0, float("nan"))))).dropna()
     return 50.0 if r.empty else snum(r.iloc[-1], 1, 50.0)
 
-def ask_gemini(wlist, cash, pos):
+def call_ai(prompt):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         return None, "未讀取到 GEMINI_API_KEY"
     client = genai.Client(api_key=key)
-    prompt = (
-        f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(pos, ensure_ascii=False)}，"
-        f"行情:{json.dumps(wlist, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買SPY。"
-        "請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)，並生成weeklyReview。"
-        '只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
-    )
     cfg = types.GenerateContentConfig(response_mime_type="application/json")
     err = ""
-    for w in [4, 8, 12]:
+    for w in [3, 6, 10]:
         for m in MODELS:
             try:
                 res = client.models.generate_content(model=m, contents=prompt, config=cfg)
@@ -48,10 +42,26 @@ def ask_gemini(wlist, cash, pos):
                 time.sleep(w)
     return None, err
 
+def ai_pick_tickers(held_tickers):
+    p = (
+        f"你是頂級美股主動型基金經理人。今天日期:{TODAY}。目前持倉:{held_tickers}。"
+        "請根據當前美股產業動能、財報趨勢與流動性，從全美股自主篩選出9檔最具波段與趨勢操作價值的純美股現股代號。"
+        "規則:1.只選流動性佳的美國上市個股(如科技、半導體、醫療、金融、消費龍頭) 2.嚴禁期權、槓桿商品及任何ETF(如SPY/QQQ)。"
+        '只輸出JSON:{"tickers":["NVDA","LLY","AVGO"]}'
+    )
+    out, _ = call_ai(p)
+    picks = []
+    if out and isinstance(out.get("tickers"), list):
+        picks = [str(t).strip().upper() for t in out["tickers"] if re.match(r"^[A-Z]{1,5}$", str(t).strip().upper())]
+    merged = list(dict.fromkeys(held_tickers + (picks if len(picks) >= 5 else FALLBACK_TICKERS)))
+    return [t for t in merged if t not in {"SPY", "QQQ", "IWM", "DIA"}][:10]
+
 def main():
     db = json.load(open(DATA_FILE, "r", encoding="utf-8")) if os.path.exists(DATA_FILE) else {"cash": 100000.0, "navHistory": [], "positions": [], "trades": []}
+    held_list = [p["ticker"] for p in db.get("positions", [])]
+    tickers = ai_pick_tickers(held_list)
     wlist, pmap = [], {}
-    for tk in TICKERS:
+    for tk in tickers:
         tkr = yf.Ticker(tk)
         hist = tkr.history(period="6mo", interval="1d", auto_adjust=False)
         if hist is None or hist.empty or len(hist["Close"].dropna()) < 50:
@@ -81,16 +91,22 @@ def main():
         else:
             kept.append(p)
 
-    ai_out, ai_info = ask_gemini(wlist, cash, kept)
+    p2 = (
+        f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(kept, ensure_ascii=False)}，"
+        f"AI自選池行情:{json.dumps(wlist, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。"
+        "請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)，並生成weeklyReview。"
+        '只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
+    )
+    ai_out, ai_info = call_ai(p2)
     if ai_out and isinstance(ai_out.get("watchlist"), list):
         amap = {x["ticker"]: x for x in ai_out["watchlist"] if "ticker" in x}
         for i in wlist:
             if i["ticker"] in amap:
                 i["status"] = amap[i["ticker"]].get("status", i["status"])
                 i["reason"] = "[AI] " + amap[i["ticker"]].get("reason", i["reason"])
-        targets = [t for t in ai_out.get("buyTickers", []) if t != "SPY"]
+        targets = [t for t in ai_out.get("buyTickers", []) if t not in {"SPY", "QQQ", "IWM", "DIA"}]
     else:
-        targets = [i["ticker"] for i in wlist if i["status"] == "BUY" and i["ticker"] != "SPY"]
+        targets = [i["ticker"] for i in wlist if i["status"] == "BUY"]
 
     pos_list = kept
     held = {p["ticker"] for p in pos_list}
@@ -104,7 +120,7 @@ def main():
                 cash = round(cash - sh * px, 2)
                 pos_list.append({"ticker": tk, "shares": sh, "avgCost": px, "currentPrice": px, "highestPrice": px})
                 held.add(tk)
-                rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "AI決策買進")
+                rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "AI自主選股買進")
                 trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": rsn})
 
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
