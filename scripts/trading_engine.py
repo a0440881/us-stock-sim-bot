@@ -2,6 +2,7 @@ import json, math, os, re
 from datetime import datetime, timezone, timedelta
 import yfinance as yf
 from google import genai
+from google.genai import types
 
 TZ = timezone(timedelta(hours=8))
 NOW = datetime.now(TZ)
@@ -24,24 +25,24 @@ def get_rsi(series, p=14):
     rsi = (100 - (100 / (1 + up / dn.replace(0, float("nan"))))).dropna()
     return 50.0 if rsi.empty else snum(rsi.iloc[-1], 1, 50.0)
 
-def ask_gemini(market_list, cash, positions, trades):
+def ask_gemini(market_list, cash, positions):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return None
+        return None, "未讀取到 GEMINI_API_KEY"
     try:
         client = genai.Client(api_key=api_key)
         prompt = (
-            f"你是專業美股量化基金經理人。今天日期:{TODAY}，可用現金:${cash}，目前持倉:{json.dumps(positions, ensure_ascii=False)}，"
-            f"最近成交:{json.dumps(trades[:10], ensure_ascii=False)}，今日行情:{json.dumps(market_list, ensure_ascii=False)}。"
-            "規則:1.純美股現股嚴禁期權，單一標的上限總淨值20%，不買SPY。2.依技術與盤勢給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與繁體中文專業理由reason(30字內)。"
-            "3.生成本週覆盤weeklyReview。請只輸出純JSON物件，格式:"
-            '{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
+            f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(positions, ensure_ascii=False)}，"
+            f"行情:{json.dumps(market_list, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買SPY。"
+            "請給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與繁體中文理由reason(25字內)，並生成weeklyReview。"
+            '輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
         )
-        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-        txt = re.sub(r"^```json|```$", "", res.text.strip(), flags=re.MULTILINE).strip()
-        return json.loads(txt)
-    except Exception:
-        return None
+        cfg = types.GenerateContentConfig(response_mime_type="application/json")
+        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt, config=cfg)
+        return json.loads(res.text), "OK"
+    except Exception as e:
+        print("GEMINI_ERROR:", str(e))
+        return None, str(e)[:120]
 
 def main():
     db = json.load(open(DATA_FILE, "r", encoding="utf-8")) if os.path.exists(DATA_FILE) else {"cash": 100000.0, "navHistory": [], "positions": [], "trades": []}
@@ -76,8 +77,7 @@ def main():
         else:
             kept.append(p)
 
-    ai_out = ask_gemini(wlist, cash, kept, trades)
-    buy_targets = []
+    ai_out, ai_err = ask_gemini(wlist, cash, kept)
     if ai_out and isinstance(ai_out.get("watchlist"), list):
         ai_map = {x["ticker"]: x for x in ai_out["watchlist"] if "ticker" in x}
         for item in wlist:
@@ -105,14 +105,14 @@ def main():
 
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
     hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY] + [{"date": TODAY, "nav": nav}]
-    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"覆盤 ({TODAY})", "summary": f"總淨值 ${nav:,.2f}，持有 {len(pos_list)} 檔。", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["持續觀察"]}
+    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_err}", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["檢查API設定"]}
     db.update({"lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": pos_list, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
 
     open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
     if os.path.exists(HTML_FILE):
         html = open(HTML_FILE, "r", encoding="utf-8").read()
         emb = json.dumps(db, ensure_ascii=False, allow_nan=False)
-        html = re.sub(r"window\.EMBEDDED_DATA\s*=\s*\{.*?\};", lambda _: f"window.EMBEDDED_DATA = {emb};", html, flags=re.DOTALL)
+        html = re.sub(r"/\*DATA_START\*/.*?/\*DATA_END\*/", lambda _: f"/*DATA_START*/window.EMBEDDED_DATA = {emb};/*DATA_END*/", html, flags=re.DOTALL)
         open(HTML_FILE, "w", encoding="utf-8").write(html)
 
 if __name__ == "__main__":
