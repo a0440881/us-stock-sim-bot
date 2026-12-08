@@ -7,7 +7,6 @@ from google.genai import types
 TZ = timezone(timedelta(hours=8))
 TODAY = datetime.now(TZ).strftime("%Y-%m-%d")
 TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO", "SPY"]
-MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", "gemini-4-argon"]
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
 
@@ -30,6 +29,17 @@ def ask_gemini(wlist, cash, pos):
     if not key:
         return None, "未讀取到 GEMINI_API_KEY"
     client = genai.Client(api_key=key)
+    models = []
+    try:
+        for m in client.models.list():
+            acts = getattr(m, "supported_actions", []) or getattr(m, "supported_generation_methods", []) or []
+            mid = getattr(m, "name", "").replace("models/", "")
+            if ("generateContent" in acts or not acts) and "gemini" in mid and not any(x in mid for x in ["tts", "live", "image", "transcribe", "embedding", "robotics", "computer"]):
+                models.append(mid)
+    except Exception as e:
+        return None, f"無法取得模型清單: {str(e)[:80]}"
+    if not models:
+        return None, "此 API Key 無可用模型"
     prompt = (
         f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(pos, ensure_ascii=False)}，"
         f"行情:{json.dumps(wlist, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買SPY。"
@@ -38,15 +48,15 @@ def ask_gemini(wlist, cash, pos):
     )
     cfg = types.GenerateContentConfig(response_mime_type="application/json")
     err = ""
-    for w in [3, 6, 10]:
-        for m in MODELS:
+    for w in [2, 5]:
+        for m in models:
             try:
                 res = client.models.generate_content(model=m, contents=prompt, config=cfg)
                 return json.loads(res.text), m
             except Exception as e:
-                err = f"[{m}] {str(e)[:80]}"
+                err = f"[{m}] {str(e)[:75]}"
                 time.sleep(w)
-    return None, err
+    return None, f"已試({','.join(models[:4])}) 最後:{err}"
 
 def main():
     db = json.load(open(DATA_FILE, "r", encoding="utf-8")) if os.path.exists(DATA_FILE) else {"cash": 100000.0, "navHistory": [], "positions": [], "trades": []}
