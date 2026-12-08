@@ -2,10 +2,8 @@ name: US Stock Auto Sim Trading
 
 on:
   schedule:
-    # 亞洲時間 (UTC+8) 週二至週六 06:00 (美股收盤後自動執行交易)
-    - cron: '0 22 * * 1-5'
-    # 亞洲時間 (UTC+8) 週六 09:00 (每週自動覆盤檢討)
-    - cron: '0 1 * * 6'
+    - cron: '30 21 * * 1-5'
+    - cron: '0 2 * * 6'
   workflow_dispatch:
 
 permissions:
@@ -24,14 +22,15 @@ jobs:
           python-version: '3.11'
 
       - name: Install Dependencies
-        run: pip install -r requirements.txt
+        run: pip install yfinance pandas
 
       - name: Run Trading & Review Engine
         run: python scripts/trading_engine.py
 
       - name: Commit & Push Updated Data
         run: |
-          git config --local user.email "bot@autosim.local"
-          git config --local user.name "AutoTrade Bot"
-          git add public/data.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update daily trading data [skip ci]" && git push)
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add public/
+          git diff --staged --quiet || git commit -m "chore: update daily trading data"
+          git push
