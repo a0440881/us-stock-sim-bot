@@ -103,7 +103,7 @@
   "trades": [],
   "weeklyReview": {
     "weekLabel": "備援模式 (2026-12-08)",
-    "summary": "AI連線狀態: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "summary": "AI連線狀態: [gemini-3.8-flash] 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing ",
     "goodDecisions": [
       "嚴格執行風控"
     ],
@@ -111,7 +111,7 @@
       "無"
     ],
     "improvements": [
-      "檢查API設定"
+      "等待模型負載恢復"
     ]
   }
 }
