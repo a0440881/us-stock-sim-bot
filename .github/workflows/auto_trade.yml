@@ -1,0 +1,37 @@
+name: US Stock Auto Sim Trading
+
+on:
+  schedule:
+    # 亞洲時間 (UTC+8) 週二至週六 06:00 (美股收盤後自動執行交易)
+    - cron: '0 22 * * 1-5'
+    # 亞洲時間 (UTC+8) 週六 09:00 (每週自動覆盤檢討)
+    - cron: '0 1 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-trading-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Trading & Review Engine
+        run: python scripts/trading_engine.py
+
+      - name: Commit & Push Updated Data
+        run: |
+          git config --local user.email "bot@autosim.local"
+          git config --local user.name "AutoTrade Bot"
+          git add public/data.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update daily trading data [skip ci]" && git push)
