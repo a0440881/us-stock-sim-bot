@@ -1,1 +1,17 @@
-
+{
+  "lastUpdated": "2026-12-08",
+  "cash": 100000.00,
+  "navHistory": [
+    { "date": "2026-12-08", "nav": 100000.00 }
+  ],
+  "watchlist": [],
+  "positions": [],
+  "trades": [],
+  "weeklyReview": {
+    "weekLabel": "初始建倉週",
+    "summary": "系統已部署完成，等待首個交易日排程掃描美股並執行自動建倉。",
+    "goodDecisions": ["嚴格執行純美股現股與單一標的 20% 倉位上限"],
+    "badDecisions": ["尚無交易紀錄"],
+    "improvements": ["持續追蹤均線動能與移動停利參數表現"]
+  }
+}
