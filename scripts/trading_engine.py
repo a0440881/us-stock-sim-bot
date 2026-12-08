@@ -1,4 +1,4 @@
-import json, math, os, re
+import json, math, os, re, time
 from datetime import datetime, timezone, timedelta
 import yfinance as yf
 from google import genai
@@ -8,6 +8,7 @@ TZ = timezone(timedelta(hours=8))
 NOW = datetime.now(TZ)
 TODAY = NOW.strftime("%Y-%m-%d")
 TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO", "SPY"]
+MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash"]
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
 
@@ -29,20 +30,24 @@ def ask_gemini(market_list, cash, positions):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None, "未讀取到 GEMINI_API_KEY"
-    try:
-        client = genai.Client(api_key=api_key)
-        prompt = (
-            f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(positions, ensure_ascii=False)}，"
-            f"行情:{json.dumps(market_list, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買SPY。"
-            "請給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與繁體中文理由reason(25字內)，並生成weeklyReview。"
-            '輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
-        )
-        cfg = types.GenerateContentConfig(response_mime_type="application/json")
-        res = client.models.generate_content(model="gemini-4-hydrogen", contents=prompt, config=cfg)
-        return json.loads(res.text), "OK"
-    except Exception as e:
-        print("GEMINI_ERROR:", str(e))
-        return None, str(e)[:120]
+    client = genai.Client(api_key=api_key)
+    prompt = (
+        f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(positions, ensure_ascii=False)}，"
+        f"行情:{json.dumps(market_list, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買SPY。"
+        "請給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與繁體中文理由reason(25字內)，並生成weeklyReview。"
+        '輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
+    )
+    cfg = types.GenerateContentConfig(response_mime_type="application/json")
+    last_err = ""
+    for m in MODELS:
+        try:
+            res = client.models.generate_content(model=m, contents=prompt, config=cfg)
+            return json.loads(res.text), m
+        except Exception as e:
+            last_err = f"[{m}] {str(e)[:90]}"
+            print("GEMINI_RETRY:", last_err)
+            time.sleep(2)
+    return None, last_err
 
 def main():
     db = json.load(open(DATA_FILE, "r", encoding="utf-8")) if os.path.exists(DATA_FILE) else {"cash": 100000.0, "navHistory": [], "positions": [], "trades": []}
@@ -77,7 +82,7 @@ def main():
         else:
             kept.append(p)
 
-    ai_out, ai_err = ask_gemini(wlist, cash, kept)
+    ai_out, ai_info = ask_gemini(wlist, cash, kept)
     if ai_out and isinstance(ai_out.get("watchlist"), list):
         ai_map = {x["ticker"]: x for x in ai_out["watchlist"] if "ticker" in x}
         for item in wlist:
@@ -105,7 +110,7 @@ def main():
 
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
     hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY] + [{"date": TODAY, "nav": nav}]
-    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_err}", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["檢查API設定"]}
+    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_info}", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["等待模型負載恢復"]}
     db.update({"lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": pos_list, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
 
     open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
