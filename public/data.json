@@ -1,17 +1,121 @@
 {
   "lastUpdated": "2026-12-08",
-  "cash": 100000.00,
+  "cash": 100000.0,
   "navHistory": [
-    { "date": "2026-12-08", "nav": 100000.00 }
+    {
+      "date": "2026-12-08",
+      "nav": 100000.0
+    },
+    {
+      "date": "2026-12-08",
+      "nav": 100000.0
+    }
   ],
-  "watchlist": [],
+  "watchlist": [
+    {
+      "ticker": "NVDA",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 42.3,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 42.3)，等待突破方向"
+    },
+    {
+      "ticker": "MSFT",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 17.3,
+      "status": "DIP",
+      "reason": "RSI 降至 17.3 進入超賣區，納入抄底止跌觀察"
+    },
+    {
+      "ticker": "GOOGL",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 50.9,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 50.9)，等待突破方向"
+    },
+    {
+      "ticker": "AAPL",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 41.4,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 41.4)，等待突破方向"
+    },
+    {
+      "ticker": "TSLA",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 60.6,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 60.6)，等待突破方向"
+    },
+    {
+      "ticker": "MU",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 50.7,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 50.7)，等待突破方向"
+    },
+    {
+      "ticker": "ISRG",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 42.4,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 42.4)，等待突破方向"
+    },
+    {
+      "ticker": "BAC",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 29.4,
+      "status": "DIP",
+      "reason": "RSI 降至 29.4 進入超賣區，納入抄底止跌觀察"
+    },
+    {
+      "ticker": "KO",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 36.6,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 36.6)，等待突破方向"
+    },
+    {
+      "ticker": "SPY",
+      "price": NaN,
+      "ma20": NaN,
+      "ma50": NaN,
+      "rsi": 45.1,
+      "status": "WATCH",
+      "reason": "處於均線糾結震盪區間 (RSI 45.1)，等待突破方向"
+    }
+  ],
   "positions": [],
   "trades": [],
   "weeklyReview": {
     "weekLabel": "初始建倉週",
     "summary": "系統已部署完成，等待首個交易日排程掃描美股並執行自動建倉。",
-    "goodDecisions": ["嚴格執行純美股現股與單一標的 20% 倉位上限"],
-    "badDecisions": ["尚無交易紀錄"],
-    "improvements": ["持續追蹤均線動能與移動停利參數表現"]
+    "goodDecisions": [
+      "嚴格執行純美股現股與單一標的 20% 倉位上限"
+    ],
+    "badDecisions": [
+      "尚無交易紀錄"
+    ],
+    "improvements": [
+      "持續追蹤均線動能與移動停利參數表現"
+    ]
   }
 }
