@@ -103,7 +103,7 @@
   "trades": [],
   "weeklyReview": {
     "weekLabel": "備援模式 (2026-12-08)",
-    "summary": "AI連線狀態: 404 NOT_FOUND. {'error': {'code': 404, 'message': 'This model models/gemini-2.5-flash is no longer available to new user",
+    "summary": "AI連線狀態: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
     "goodDecisions": [
       "嚴格執行風控"
     ],
