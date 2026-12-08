@@ -17,90 +17,90 @@
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 42.3,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 42.3)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "MSFT",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 17.3,
-      "status": "DIP",
-      "reason": "RSI 降至 17.3 進入超賣區，納入抄底止跌觀察"
+      "rsi": NaN,
+      "status": "WATCH",
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "GOOGL",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 50.9,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 50.9)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "AAPL",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 41.4,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 41.4)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "TSLA",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 60.6,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 60.6)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "MU",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 50.7,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 50.7)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "ISRG",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 42.4,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 42.4)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "BAC",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 29.4,
-      "status": "DIP",
-      "reason": "RSI 降至 29.4 進入超賣區，納入抄底止跌觀察"
+      "rsi": NaN,
+      "status": "WATCH",
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "KO",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 36.6,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 36.6)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     },
     {
       "ticker": "SPY",
       "price": NaN,
       "ma20": NaN,
       "ma50": NaN,
-      "rsi": 45.1,
+      "rsi": NaN,
       "status": "WATCH",
-      "reason": "處於均線糾結震盪區間 (RSI 45.1)，等待突破方向"
+      "reason": "區間震盪整理中（RSI nan），等待方向突破"
     }
   ],
   "positions": [],
