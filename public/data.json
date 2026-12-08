@@ -102,8 +102,8 @@
   "positions": [],
   "trades": [],
   "weeklyReview": {
-    "weekLabel": "覆盤 (2026-12-08)",
-    "summary": "總淨值 $100,000.00，持有 0 檔。",
+    "weekLabel": "備援模式 (2026-12-08)",
+    "summary": "AI連線狀態: 404 NOT_FOUND. {'error': {'code': 404, 'message': 'This model models/gemini-2.5-flash is no longer available to new user",
     "goodDecisions": [
       "嚴格執行風控"
     ],
@@ -111,7 +111,7 @@
       "無"
     ],
     "improvements": [
-      "持續觀察"
+      "檢查API設定"
     ]
   }
 }
