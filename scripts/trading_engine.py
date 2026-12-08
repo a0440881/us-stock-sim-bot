@@ -8,7 +8,7 @@ TZ = timezone(timedelta(hours=8))
 NOW = datetime.now(TZ)
 TODAY = NOW.strftime("%Y-%m-%d")
 TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO", "SPY"]
-MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-3.8-flash"]
+MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", "gemini-4-argon"]
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
 
@@ -34,12 +34,20 @@ def ask_gemini(market_list, cash, positions):
     prompt = (
         f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(positions, ensure_ascii=False)}，"
         f"行情:{json.dumps(market_list, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買SPY。"
-        "請給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與繁體中文理由reason(25字內)，並生成weeklyReview。"
+        "請全程使用繁體中文，給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)，並生成weeklyReview。"
         '輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
     )
     cfg = types.GenerateContentConfig(response_mime_type="application/json")
+    cands = list(MODELS)
+    try:
+        for m in client.models.list():
+            mid = getattr(m, "name", "").replace("models/", "")
+            if mid.startswith("gemini-") and not any(x in mid for x in ["tts", "live", "image", "transcribe", "embedding"]) and mid not in cands:
+                cands.append(mid)
+    except Exception:
+        pass
     last_err = ""
-    for m in MODELS:
+    for m in cands[:8]:
         try:
             res = client.models.generate_content(model=m, contents=prompt, config=cfg)
             return json.loads(res.text), m
