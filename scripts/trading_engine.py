@@ -38,23 +38,16 @@ def ask_gemini(market_list, cash, positions):
         '輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI深度覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
     )
     cfg = types.GenerateContentConfig(response_mime_type="application/json")
-    cands = list(MODELS)
-    try:
-        for m in client.models.list():
-            mid = getattr(m, "name", "").replace("models/", "")
-            if mid.startswith("gemini-") and not any(x in mid for x in ["tts", "live", "image", "transcribe", "embedding"]) and mid not in cands:
-                cands.append(mid)
-    except Exception:
-        pass
     last_err = ""
-    for m in cands[:8]:
-        try:
-            res = client.models.generate_content(model=m, contents=prompt, config=cfg)
-            return json.loads(res.text), m
-        except Exception as e:
-            last_err = f"[{m}] {str(e)[:90]}"
-            print("GEMINI_RETRY:", last_err)
-            time.sleep(2)
+    for wait_sec in [3, 6, 10]:
+        for m in MODELS:
+            try:
+                res = client.models.generate_content(model=m, contents=prompt, config=cfg)
+                return json.loads(res.text), m
+            except Exception as e:
+                last_err = f"[{m}] {str(e)[:90]}"
+                print("GEMINI_RETRY:", last_err)
+                time.sleep(wait_sec)
     return None, last_err
 
 def main():
@@ -92,41 +85,4 @@ def main():
 
     ai_out, ai_info = ask_gemini(wlist, cash, kept)
     if ai_out and isinstance(ai_out.get("watchlist"), list):
-        ai_map = {x["ticker"]: x for x in ai_out["watchlist"] if "ticker" in x}
-        for item in wlist:
-            if item["ticker"] in ai_map:
-                item["status"] = ai_map[item["ticker"]].get("status", item["status"])
-                item["reason"] = "[AI] " + ai_map[item["ticker"]].get("reason", item["reason"])
-        buy_targets = [t for t in ai_out.get("buyTickers", []) if t != "SPY"]
-    else:
-        buy_targets = [i["ticker"] for i in wlist if i["status"] == "BUY" and i["ticker"] != "SPY"]
-
-    pos_list = kept
-    held = {p["ticker"] for p in pos_list}
-    nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
-    for tk in buy_targets:
-        if tk in pmap and tk not in held:
-            px = pmap[tk]
-            bud = min(nav * 0.20, cash)
-            sh = int(bud // px) if bud >= px * 2 else 0
-            if sh > 0:
-                cash = round(cash - sh * px, 2)
-                pos_list.append({"ticker": tk, "shares": sh, "avgCost": px, "currentPrice": px, "highestPrice": px})
-                held.add(tk)
-                rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "AI決策買進")
-                trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": rsn})
-
-    nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
-    hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY] + [{"date": TODAY, "nav": nav}]
-    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_info}", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["等待模型負載恢復"]}
-    db.update({"lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": pos_list, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
-
-    open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
-    if os.path.exists(HTML_FILE):
-        html = open(HTML_FILE, "r", encoding="utf-8").read()
-        emb = json.dumps(db, ensure_ascii=False, allow_nan=False)
-        html = re.sub(r"/\*DATA_START\*/.*?/\*DATA_END\*/", lambda _: f"/*DATA_START*/window.EMBEDDED_DATA = {emb};/*DATA_END*/", html, flags=re.DOTALL)
-        open(HTML_FILE, "w", encoding="utf-8").write(html)
-
-if __name__ == "__main__":
-    main()
+        ai_map = {x["ticker"]: x for x in ai_
