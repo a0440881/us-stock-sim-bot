@@ -24,7 +24,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 守穩月線與季線上行，防禦價值突出續抱"
+      "reason": "量比0.82x，觀察關鍵位"
     },
     {
       "ticker": "COST",
@@ -38,7 +38,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 回測月線支撐，結構未破維持防守觀望"
+      "reason": "量比0.63x，觀察關鍵位"
     },
     {
       "ticker": "AMZN",
@@ -52,7 +52,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側止跌站回5MA，均線上方震盪續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "META",
@@ -66,7 +66,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 放量站穩短均線，結構偏多持股續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "PLTR",
@@ -80,7 +80,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 強勢站穩5MA與月線，右側動能延續"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "CRWD",
@@ -94,7 +94,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 溫和放量重回各均線之上，持股待漲"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "NVDA",
@@ -108,35 +108,49 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 均線空頭排列且量縮，嚴禁左側抄底"
+      "reason": "量比0.59x，觀察關鍵位"
     },
     {
-      "ticker": "AVGO",
-      "price": 312.04,
-      "ma5": 324.78,
-      "ma20": 329.33,
-      "ma50": 335.8,
-      "rsi": 41.1,
-      "volRatio": 0.79,
-      "rightSideBottom": false,
+      "ticker": "AAPL",
+      "price": 354.05,
+      "ma5": 349.44,
+      "ma20": 351.69,
+      "ma50": 345.18,
+      "rsi": 52.3,
+      "volRatio": 0.91,
+      "rightSideBottom": true,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "WATCH",
-      "reason": "[犀牛策略] 處於均線下方整理，靜待右側止跌信號"
+      "status": "HOLD",
+      "reason": "右側站穩5MA不破前低"
     },
     {
-      "ticker": "VRT",
-      "price": 178.85,
-      "ma5": 190.73,
-      "ma20": 189.68,
-      "ma50": 210.18,
-      "rsi": 45.7,
-      "volRatio": 0.76,
+      "ticker": "GOOGL",
+      "price": 284.55,
+      "ma5": 288.21,
+      "ma20": 285.25,
+      "ma50": 309.07,
+      "rsi": 52.4,
+      "volRatio": 0.89,
       "rightSideBottom": false,
+      "structureBroken": true,
+      "inCooldown": false,
+      "status": "AVOID",
+      "reason": "關鍵支撐破位，結構失效"
+    },
+    {
+      "ticker": "ISRG",
+      "price": 423.17,
+      "ma5": 420.72,
+      "ma20": 426.78,
+      "ma50": 429.93,
+      "rsi": 46.5,
+      "volRatio": 0.62,
+      "rightSideBottom": true,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "WATCH",
-      "reason": "[犀牛策略] 跌破季線轉弱，量縮觀望不急於進場"
+      "status": "BUY",
+      "reason": "[犀牛策略] 右側止跌確認，站穩5MA，符合防禦性成長選股邏輯。"
     }
   ],
   "positions": [
@@ -277,17 +291,16 @@
   ],
   "weeklyReview": {
     "weekLabel": "犀牛哥決策推演",
-    "summary": "市場處於震盪防禦期，大盤承壓於月線下，持倉皆維持右側結構或防守支撐，現金水位低不宜輕舉妄動。",
+    "summary": "市場震盪整理，大盤於均線下方偏弱，資金聚焦具實質獲利之龍頭。持倉結構穩健，汰弱留強，嚴控單筆部位於10%內。",
     "goodDecisions": [
-      "嚴守紀律未在NVDA與AVGO回檔時盲目接刀抄底",
-      "持倉META、AMZN與PLTR均維持右側強勢特徵"
+      "精準執行右側止跌策略，維持對高自由現金流與AI基建龍頭的持倉。",
+      "對GOOGL結構破位標的採取AVOID策略，避免資金陷入下跌趨勢。"
     ],
     "badDecisions": [
-      "總倉位接近滿載，可用現金過低限制了後續調倉彈性"
+      "震盪格局下對部分持倉獲利了結節奏仍有優化空間，未能最大化波段防守收益。"
     ],
     "improvements": [
-      "密切注意COST若跌破月線應及時減倉釋放防禦現金",
-      "待大盤明確突破站穩20MA後再擴大持股曝險"
+      "應持續監控量比數據，嚴格執行右側交易紀律，避免在量縮震盪中過早進場。"
     ]
   },
   "macroBullish": false,
