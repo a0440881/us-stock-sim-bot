@@ -1,6 +1,6 @@
 {
   "lastUpdated": "2026-12-09",
-  "cash": 599.02,
+  "cash": 1286.26,
   "navHistory": [
     {
       "date": "2026-12-08",
@@ -19,7 +19,7 @@
       "ma50": 515.96,
       "rsi": 34.2,
       "status": "AVOID",
-      "reason": "[AI] 均線空頭排列且RSI偏弱，不建議加碼"
+      "reason": "[AI] 跌破雙均線趨勢轉空，獲利了結"
     },
     {
       "ticker": "BAC",
@@ -28,7 +28,7 @@
       "ma50": 50.8,
       "rsi": 27.2,
       "status": "DIP",
-      "reason": "[AI] RSI跌至27.2嚴重超賣，持倉靜待反彈"
+      "reason": "[AI] RSI超賣區間，暫抱待技術反彈"
     },
     {
       "ticker": "LLY",
@@ -37,7 +37,7 @@
       "ma50": 1315.09,
       "rsi": 48.6,
       "status": "HOLD",
-      "reason": "[AI] 均線維持多頭排列且動能中性，續抱觀察"
+      "reason": "[AI] 多頭排列穩健，動能中性續抱"
     },
     {
       "ticker": "COST",
@@ -46,7 +46,7 @@
       "ma50": 1024.38,
       "rsi": 38.6,
       "status": "HOLD",
-      "reason": "[AI] 守住季線但跌破月線，RSI轉弱先觀望"
+      "reason": "[AI] 守穩季線支撐，短線整理續抱"
     },
     {
       "ticker": "AMZN",
@@ -55,7 +55,7 @@
       "ma50": 255.99,
       "rsi": 51.0,
       "status": "HOLD",
-      "reason": "[AI] 均線多頭且站上月線，惟倉位近上限續抱"
+      "reason": "[AI] 站穩雙均線偏多，惟近上限續抱"
     },
     {
       "ticker": "NVDA",
@@ -64,7 +64,7 @@
       "ma50": 192.81,
       "rsi": 39.1,
       "status": "AVOID",
-      "reason": "[AI] 深度跌破月季線呈現空頭，動能疲弱避開"
+      "reason": "[AI] 均線空頭排列，弱勢整理避開"
     },
     {
       "ticker": "AVGO",
@@ -73,7 +73,16 @@
       "ma50": 336.59,
       "rsi": 43.7,
       "status": "AVOID",
-      "reason": "[AI] 股價位於月季線下方且趨勢偏空，暫觀望"
+      "reason": "[AI] 受制均線反壓，趨勢偏空觀望"
+    },
+    {
+      "ticker": "PLTR",
+      "price": 184.42,
+      "ma20": 167.7,
+      "ma50": 181.6,
+      "rsi": 65.5,
+      "status": "WATCH",
+      "reason": "[AI] 突破季線轉強，待回測支撐布局"
     },
     {
       "ticker": "META",
@@ -81,36 +90,20 @@
       "ma20": 623.17,
       "ma50": 659.84,
       "rsi": 57.6,
+      "status": "BUY",
+      "reason": "[AI] 突破季線且動能穩健，建議買進"
+    },
+    {
+      "ticker": "TSLA",
+      "price": 364.7,
+      "ma20": 390.67,
+      "ma50": 382.13,
+      "rsi": 46.1,
       "status": "WATCH",
-      "reason": "[AI] 強勢突破月季線且RSI健康，列觀察名單"
-    },
-    {
-      "ticker": "JPM",
-      "price": 311.53,
-      "ma20": 326.74,
-      "ma50": 332.02,
-      "rsi": 26.9,
-      "status": "DIP",
-      "reason": "[AI] RSI降至26.9進入超賣區，留意止跌訊號"
-    },
-    {
-      "ticker": "NFLX",
-      "price": 59.46,
-      "ma20": 60.47,
-      "ma50": 64.52,
-      "rsi": 45.5,
-      "status": "AVOID",
-      "reason": "[AI] 均線空頭排列且反彈無力，維持避開評級"
+      "reason": "[AI] 失守雙均線，靜待止跌訊號出現"
     }
   ],
   "positions": [
-    {
-      "ticker": "MSFT",
-      "shares": 43,
-      "avgCost": 458.57,
-      "currentPrice": 476.88,
-      "highestPrice": 476.88
-    },
     {
       "ticker": "BAC",
       "shares": 429,
@@ -138,9 +131,34 @@
       "avgCost": 259.43,
       "currentPrice": 259.43,
       "highestPrice": 259.43
+    },
+    {
+      "ticker": "META",
+      "shares": 30,
+      "avgCost": 660.62,
+      "currentPrice": 660.62,
+      "highestPrice": 660.62
     }
   ],
   "trades": [
+    {
+      "date": "2026-12-09",
+      "action": "BUY",
+      "ticker": "META",
+      "shares": 30,
+      "price": 660.62,
+      "pnl": 0.0,
+      "note": "[AI] 突破季線且動能穩健，建議買進"
+    },
+    {
+      "date": "2026-12-09",
+      "action": "SELL",
+      "ticker": "MSFT",
+      "shares": 43,
+      "price": 476.88,
+      "pnl": 787.33,
+      "note": "[AI] 跌破雙均線趨勢轉空，獲利了結"
+    },
     {
       "date": "2026-12-09",
       "action": "BUY",
@@ -189,18 +207,18 @@
   ],
   "weeklyReview": {
     "weekLabel": "AI自主選股覆盤",
-    "summary": "目前總資產約10.05萬美元，五檔持倉皆接近單一標的20%上限，現金僅剩599.02美元。考量風險控管與資金限制，本週暫不新增買進，聚焦現有部位趨勢追蹤。",
+    "summary": "目前投組近滿倉且單一持倉接近20%上限，保留LLY、COST與AMZN等多頭格局標的，果斷獲利了結趨勢轉空的MSFT以釋放資金，轉進突破季線的META優化配置。",
     "goodDecisions": [
-      "維持LLY與AMZN多頭排列標的之核心部位，並避開NVDA、AVGO與NFLX等均線空頭股。",
-      "嚴格執行單一標的20%上限風控，避免在現金水位過低時過度追高或集中風險。"
+      "及時賣出跌破雙均線且權重略超20%上限的MSFT，鎖定獲利並降低下檔風險",
+      "持續抱牢處於多頭排列的LLY與AMZN，兼顧趨勢動能與單一持股上限規範"
     ],
     "badDecisions": [
-      "MSFT目前佔比約20.4%且跌破月季線，未能於走弱初期適度減碼控管單一部位風險。",
-      "BAC與COST進場時機略早，面對短線回檔缺乏足夠現金進行左側低接攤平。"
+      "現金水位過低僅剩約599美元，導致面對新強勢股時缺乏即時加碼彈性",
+      "BAC雖已進入RSI超賣區但仍處空頭均線下，進場時機略顯過早"
     ],
     "improvements": [
-      "若MSFT反彈無力或持續破底，應適度減碼以釋放現金並將權重降至20%以下。",
-      "保留適度現金部位，待META出現回測支撐或JPM止跌訊號時再行分批配置。"
+      "嚴格執行技術面汰弱留強，將資金集中於站上季線且動能健康之個股",
+      "適度保留部分現金緩衝部位，避免滿倉運作時受限於20%單一標的上限而錯失良機"
     ]
   }
 }
