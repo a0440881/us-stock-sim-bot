@@ -50,12 +50,26 @@ export async function onRequestPost(context) {
   const MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"];
   let lastAiError = "";
 
+  // 透過 Cloudflare AI Gateway 路由轉發，繞過邊緣節點地區限制
   const callGemini = async (prompt) => {
+    const cfAccountId = String(env.CF_ACCOUNT_ID || "").trim();
+    const cfAigToken = String(env.CF_AIG_TOKEN || "").trim();
+    const useGateway = Boolean(cfAccountId && cfAigToken);
+
     for (const model of MODELS) {
       try {
-        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+        const url = useGateway
+          ? `https://gateway.ai.cloudflare.com/v1/${cfAccountId}/default/google-ai-studio/v1beta/models/${model}:generateContent?key=${apiKey}`
+          : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+        const headers = { "Content-Type": "application/json" };
+        if (useGateway) {
+          headers["cf-aig-authorization"] = `Bearer ${cfAigToken}`;
+        }
+
+        const gRes = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: "application/json" }
