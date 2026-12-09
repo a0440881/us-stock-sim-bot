@@ -1,19 +1,20 @@
-name: US Stock Auto Sim Trading
+name: Daily US Stock AI Trading Engine
 
 on:
   schedule:
-    - cron: '30 21 * * 1-5'
-    - cron: '0 2 * * 6'
+    # 每個交易日美股收盤後自動執行（UTC 21:30 = 台灣/澳門時間 05:30，週二至週六執行週一至週五美股）
+    - cron: '30 21 * * 2-6'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  run-trading-bot:
+  run-trading-engine:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -21,18 +22,23 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Dependencies
-        run: pip install yfinance pandas google-genai
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install yfinance google-genai pandas numpy
 
-      - name: Run AI Trading & Review Engine
+      - name: Run US Stock AI Trading Engine & Sync KV
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: python scripts/trading_engine.py
 
-      - name: Commit & Push Updated Data
+      - name: Commit updated data snapshot
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add public/
-          git diff --staged --quiet || git commit -m "chore: AI daily trading update"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add public/data.json public/index.html
+          git diff --staged --quiet || git commit -m "chore: auto-update US stock AI trading state"
           git push
