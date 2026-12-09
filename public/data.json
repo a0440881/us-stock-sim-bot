@@ -23,7 +23,7 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 多頭排列且量縮(0.82x)，關鍵位前續抱觀察"
+      "reason": "[犀牛策略] 均線多頭排列，醫療防禦龍頭續抱"
     },
     {
       "ticker": "COST",
@@ -36,7 +36,7 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 跌破20MA但量縮守穩50MA，結構未破暫續抱"
+      "reason": "[犀牛策略] 縮量微破月線仍守季線，防禦續抱"
     },
     {
       "ticker": "AMZN",
@@ -49,72 +49,59 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側止跌確認且站穩均線，續抱靜待放量突破"
+      "reason": "[犀牛策略] 右側止跌站穩各均線，續抱觀察"
     },
     {
       "ticker": "META",
       "price": 660.62,
-      "ma5": 641.62,
-      "ma20": 623.17,
-      "ma50": 659.84,
-      "rsi": 57.6,
+      "ma5": 642.15,
+      "ma20": 623.63,
+      "ma50": 658.54,
+      "rsi": 59.6,
       "volRatio": 1.13,
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 帶量(1.13x)右側確認且站上50MA，續抱"
+      "reason": "[犀牛策略] 放量右側突破季線，權值龍頭續抱"
     },
     {
       "ticker": "PLTR",
       "price": 184.42,
-      "ma5": 181.7,
-      "ma20": 167.7,
-      "ma50": 181.6,
-      "rsi": 65.5,
+      "ma5": 181.1,
+      "ma20": 168.12,
+      "ma50": 181.4,
+      "rsi": 68.7,
       "volRatio": 0.82,
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側止跌確認且均線多頭排列，強勢續抱"
+      "reason": "[犀牛策略] 右側站穩均線之上，趨勢完好續抱"
     },
     {
       "ticker": "CRWD",
       "price": 257.23,
-      "ma5": 253.68,
-      "ma20": 232.13,
-      "ma50": 244.52,
-      "rsi": 61.6,
-      "volRatio": 1.04,
-      "rightSideBottom": false,
-      "structureBroken": false,
-      "status": "HOLD",
-      "reason": "[犀牛策略] 量溫和(1.04x)且站穩全均線，續抱觀察"
-    },
-    {
-      "ticker": "WMT",
-      "price": 126.31,
-      "ma5": 126.29,
-      "ma20": 127.93,
-      "ma50": 121.15,
-      "rsi": 46.8,
-      "volRatio": 0.74,
+      "ma5": 256.18,
+      "ma20": 232.97,
+      "ma50": 244.24,
+      "rsi": 61.3,
+      "volRatio": 1.05,
       "rightSideBottom": true,
       "structureBroken": false,
-      "status": "WATCH",
-      "reason": "[犀牛策略] 右側止跌但受制20MA且現金不足，暫列觀望"
+      "status": "HOLD",
+      "reason": "[犀牛策略] 帶量右側站穩均線，結構轉強續抱"
     },
     {
-      "ticker": "JPM",
-      "price": 311.53,
-      "ma5": 318.03,
-      "ma20": 325.38,
-      "ma50": 331.59,
-      "rsi": 31.4,
-      "volRatio": 1.51,
+      "ticker": "NVDA",
+      "price": 129.86,
+      "ma5": 140.37,
+      "ma20": 151.85,
+      "ma50": 190.85,
+      "rsi": 39.3,
+      "volRatio": 0.59,
       "rightSideBottom": false,
-      "structureBroken": true,
-      "status": "AVOID",
-      "reason": "[犀牛策略] 帶量(1.51x)破位結構失效，嚴禁左側接刀"
+      "structureBroken": false,
+      "status": "WATCH",
+      "reason": "[犀牛策略] 均線空頭且無右側訊號，嚴禁接刀"
     },
     {
       "ticker": "AVGO",
@@ -127,7 +114,33 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 均線空頭排列且量縮，靜待右側止跌訊號"
+      "reason": "[犀牛策略] 跌破短中期均線無右側訊號，觀望"
+    },
+    {
+      "ticker": "MSFT",
+      "price": 476.88,
+      "ma5": 465.82,
+      "ma20": 493.98,
+      "ma50": 514.94,
+      "rsi": 37.6,
+      "volRatio": 1.0,
+      "rightSideBottom": true,
+      "structureBroken": false,
+      "status": "WATCH",
+      "reason": "[犀牛策略] 右側站穩五日線但受制月線，現金不足"
+    },
+    {
+      "ticker": "WMT",
+      "price": 126.31,
+      "ma5": 126.29,
+      "ma20": 127.93,
+      "ma50": 121.15,
+      "rsi": 46.8,
+      "volRatio": 0.74,
+      "rightSideBottom": true,
+      "structureBroken": false,
+      "status": "WATCH",
+      "reason": "[犀牛策略] 右側站穩五日線仍壓月線下，先觀望"
     }
   ],
   "positions": [
@@ -268,17 +281,19 @@
   ],
   "weeklyReview": {
     "weekLabel": "犀牛哥決策推演",
-    "summary": "大盤SPY與QQQ呈空頭排列且量縮，維持震盪防禦模式。現有持倉結構皆未破壞，續抱META、PLTR等強勢AI軟體與LLY、COST防禦配置，現金不足且大盤未止跌前不盲目開倉。",
+    "summary": "大盤SPY與QQQ縮量跌破短中期均線且未見右側止跌，處於防禦控倉期；帳戶現金僅剩121.22美元，現有六檔持倉結構皆未破壞且多數具備右側止跌或醫療防禦屬性，故維持現有倉位不盲目追高或左側接刀。",
     "goodDecisions": [
-      "堅決避開帶量破位的JPM與空頭排列的AVGO，嚴守不左側接刀鐵律",
-      "契合資金輪動主敘事，持續持有具備強勁現金流之AI軟體及防禦龍頭"
+      "嚴守防禦紀律，對未出現右側訊號的NVDA與AVGO保持觀望不接刀",
+      "保留站穩右側均線的META、AMZN、PLTR與CRWD，順應資金輪動至高現金流權值與核心股",
+      "持有醫療防禦龍頭LLY且均線維持多頭排列，有效對沖大盤震盪風險"
     ],
     "badDecisions": [
-      "現金餘額僅$121.22且倉位幾近滿倉，在震盪防禦環境下缺乏彈性調整空間"
+      "帳戶現金水位過低僅餘121.22美元，導致大盤震盪期缺乏靈活加碼與調倉空間",
+      "COST微幅跌破5日與20日均線且尚未見右側止跌，需緊盯季線與前低支撐以防轉弱"
     ],
     "improvements": [
-      "緊盯COST能否快速收復20MA，若後續轉弱或大盤惡化應優先減碼換取現金",
-      "靜待大盤出現放量右側止跌訊號後，再行優化持股與資金配置"
+      "若COST後續放量跌破支撐或大盤進一步轉弱，應果斷減倉以釋放防禦現金",
+      "靜待大盤放量站回20日均線或出現右側止跌訊號後，再行評估MSFT等右側轉強標的"
     ]
   }
 }
