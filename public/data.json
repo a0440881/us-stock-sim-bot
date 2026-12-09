@@ -24,7 +24,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 站穩20MA上方，結構完好續抱"
+      "reason": "量比0.82x，觀察關鍵位"
     },
     {
       "ticker": "COST",
@@ -38,7 +38,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 回測50MA支撐，縮量暫觀望續抱"
+      "reason": "量比0.63x，觀察關鍵位"
     },
     {
       "ticker": "AMZN",
@@ -52,7 +52,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側站穩5MA與20MA續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "META",
@@ -66,7 +66,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 放量站穩所有均線，右側強勢續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "PLTR",
@@ -80,7 +80,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側止跌站穩均線，結構強勢續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "CRWD",
@@ -94,7 +94,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側放量站穩均線，抱團續抱觀察"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "NVDA",
@@ -108,7 +108,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 低於均線縮量整理，嚴禁左側接刀"
+      "reason": "量比0.59x，觀察關鍵位"
     },
     {
       "ticker": "MSFT",
@@ -122,7 +122,7 @@
       "structureBroken": false,
       "inCooldown": true,
       "status": "WATCH",
-      "reason": "[犀牛策略] 賣出3日冷卻期禁買，暫列觀察"
+      "reason": "賣出後3日冷卻期防洗盤"
     },
     {
       "ticker": "GOOGL",
@@ -136,7 +136,7 @@
       "structureBroken": true,
       "inCooldown": false,
       "status": "AVOID",
-      "reason": "[犀牛策略] 關鍵支撐破位結構失效，嚴禁介入"
+      "reason": "關鍵支撐破位，結構失效"
     },
     {
       "ticker": "AAPL",
@@ -149,8 +149,8 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "WATCH",
-      "reason": "[犀牛策略] 右側站穩均線但現金不足，暫列觀察"
+      "status": "HOLD",
+      "reason": "右側站穩5MA不破前低"
     }
   ],
   "positions": [
@@ -290,20 +290,16 @@
     }
   ],
   "weeklyReview": {
-    "weekLabel": "犀牛哥決策推演",
-    "summary": "大盤SPY與QQQ處於均線下方縮量震盪防禦環境，現有六檔持倉結構皆未破位且多數呈右側止跌站穩態勢；因現金僅餘121.22美元且不強行左側接刀，今日維持持股續抱並嚴守冷卻期與防禦紀律。",
+    "weekLabel": "備援模式 (2026-12-09)",
+    "summary": "AI連線狀態: [gemini-4-hydrogen] 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and ",
     "goodDecisions": [
-      "嚴格遵守3日冷卻期禁買MSFT，避免震盪洗盤風險",
-      "避開破位失效的GOOGL與均線空頭排列縮量的NVDA，杜絕左側接刀",
-      "保留META、PLTR、CRWD、AMZN等右側止跌且聚焦業績龍頭的強勢倉位"
+      "嚴守右側確認與3日冷卻期風控"
     ],
     "badDecisions": [
-      "倉位幾近滿倉僅留121.22美元現金，在震盪防禦期缺乏機動補倉彈性",
-      "COST跌破5MA與20MA且量能萎縮，需密切留意50MA防守強度"
+      "無"
     ],
     "improvements": [
-      "震盪防禦環境下應預留適度現金水位，待大盤放量重返20MA再積極擴張倉位",
-      "緊盯COST於50MA及前低支撐表現，若後續出現structureBroken須果斷減碼換現"
+      "等待模型負載恢復"
     ]
   },
   "macroBullish": false,
