@@ -7,7 +7,7 @@ from google.genai import types
 TZ = timezone(timedelta(hours=8))
 TODAY = datetime.now(TZ).strftime("%Y-%m-%d")
 FALLBACK_TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "AVGO", "LLY", "META"]
-MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.1-flash-lite"]
+MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
 
