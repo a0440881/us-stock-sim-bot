@@ -88,11 +88,12 @@ export async function onRequestPost(context) {
       const json = await res.json();
       const result = json?.chart?.result?.[0];
       const q = result?.indicators?.quote?.[0] || {};
-      const rawCloses = q.close || [], rawLows = q.low || [], rawVols = q.volume || [];
-      const closes = [], lows = [], vols = [];
+      const rawCloses = q.close || [], rawHighs = q.high || [], rawLows = q.low || [], rawVols = q.volume || [];
+      const closes = [], highs = [], lows = [], vols = [];
       for (let i = 0; i < rawCloses.length; i++) {
         if (rawCloses[i] != null && !isNaN(rawCloses[i])) {
           closes.push(Number(rawCloses[i]));
+          highs.push(Number(rawHighs[i] || rawCloses[i]));
           lows.push(Number(rawLows[i] || rawCloses[i]));
           vols.push(Number(rawVols[i] || 0));
         }
@@ -109,6 +110,18 @@ export async function onRequestPost(context) {
       const prevMa5 = Number((closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5).toFixed(2));
       const ma20 = Number((closes.slice(-20).reduce((a, b) => a + b, 0) / 20).toFixed(2));
       const ma50 = Number((closes.slice(-50).reduce((a, b) => a + b, 0) / 50).toFixed(2));
+
+      // 計算 14 日 ATR 與 ATR 波動率百分比
+      let trSum = 0;
+      for (let i = closes.length - 14; i < closes.length; i++) {
+        const h = Math.max(highs[i], i === closes.length - 1 ? px : highs[i]);
+        const l = Math.min(lows[i], i === closes.length - 1 ? px : lows[i]);
+        const pc = closes[i - 1];
+        const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+        trSum += tr;
+      }
+      const atr14 = Number((trSum / 14).toFixed(2));
+      const atrPct = px > 0 ? Number(((atr14 / px) * 100).toFixed(2)) : 2.5;
 
       const avgVol20 = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20 || 1;
       const rawCurVol = vols[vols.length - 1] || avgVol20;
@@ -129,6 +142,8 @@ export async function onRequestPost(context) {
         ma20,
         ma50,
         rsi,
+        atr14,
+        atrPct,
         volRatio,
         rightSideBottom: px > ma5 && px > prevPx && curLow >= prevLow * 0.995,
         structureBroken: (px < ma20 && ma5 < prevMa5 && px < prevLow) || (px < ma50 && volRatio >= 1.1)
@@ -177,7 +192,7 @@ export async function onRequestPost(context) {
 
     const macroBullish = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
     const macroEnv = {
-      regime: macroBullish ? "多頭進攻環境(單筆上限20%)" : "震盪防禦環境(單筆上限10%)",
+      regime: macroBullish ? "多頭進攻環境(基準上限20%・ATR動態調整)" : "震盪防禦環境(基準上限10%・ATR動態調整)",
       SPY: spyM ? { price: spyM.price, ma20: spyM.ma20 } : "無數據",
       QQQ: qqqM ? { price: qqqM.price, ma20: qqqM.ma20 } : "無數據"
     };
@@ -200,7 +215,7 @@ export async function onRequestPost(context) {
         status,
         reason: inCooldown
           ? `賣出後3日冷卻期防洗盤(${volLabel})`
-          : (m.structureBroken ? `關鍵支撐破位(${volLabel})，結構失效` : (m.rightSideBottom ? `右側站穩5MA不破前低，止跌確認` : `${volLabel}，觀察關鍵位行為`))
+          : (m.structureBroken ? `關鍵支撐破位(${volLabel})，結構失效` : (m.rightSideBottom ? `右側站穩5MA不破前低(ATR ${m.atrPct}%)` : `${volLabel}・波動${m.atrPct}%，觀察關鍵位`))
       });
     }
 
@@ -273,27 +288,34 @@ export async function onRequestPost(context) {
       }
     }
 
-    const maxPosRatio = macroBullish ? 0.20 : 0.10;
+    // ATR 波動率動態倉位控制：單筆最大風險 = 總淨值 1.2%（以 2x ATR 為風險容忍度）
+    const baseMaxRatio = macroBullish ? 0.20 : 0.10;
     const heldSet = new Set(finalPositions.map(p => p.ticker));
     let nav = cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
     for (const tk of buyTargets) {
       const qItem = quotes.find(q => q.ticker === tk);
       if (qItem && !heldSet.has(tk) && !sellTargets.has(tk) && !qItem.structureBroken && !cooldownSet.has(tk)) {
         const px = qItem.price;
-        const bud = Math.min(nav * maxPosRatio, cash);
+        const atrDecimal = (qItem.atrPct || 2.5) / 100;
+        const atrCapRatio = 0.012 / (2 * atrDecimal);
+        const dynamicRatio = Math.max(0.05, Math.min(baseMaxRatio, atrCapRatio));
+        const bud = Math.min(nav * dynamicRatio, cash);
         const sh = bud >= px * 2 ? Math.floor(bud / px) : 0;
         if (sh > 0) {
+          const allocPct = (dynamicRatio * 100).toFixed(1);
           cash = Number((cash - sh * px).toFixed(2));
           finalPositions.push({ ticker: tk, shares: sh, avgCost: px, currentPrice: px, highestPrice: px });
           heldSet.add(tk);
-          trades.unshift({ date: today, action: "BUY", ticker: tk, shares: sh, price: px, pnl: 0, note: qItem.reason });
+          trades.unshift({
+            date: today, action: "BUY", ticker: tk, shares: sh, price: px, pnl: 0,
+            note: `${qItem.reason} [ATR倉位${allocPct}%]`
+          });
         }
       }
     }
 
     nav = Number((cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0)).toFixed(2));
 
-    // 計算 SPY 大盤基準淨值（以首日 100,000 等比例跟隨 SPY 日漲跌幅）
     const prevHist = (currentData.navHistory || []).filter(h => h.date !== today);
     let spyBasePrice = Number(currentData.spyBasePrice || 0);
     if (!spyBasePrice && spyM) {
@@ -312,8 +334,8 @@ export async function onRequestPost(context) {
 
     const weeklyReview = aiOut?.weeklyReview || {
       weekLabel: lastAiError ? `備援模式 (${today})` : `犀牛哥決策推演 (${today})`,
-      summary: lastAiError ? `AI連線狀態: ${lastAiError}` : `已完成大盤結構評估與右側買賣點檢核。`,
-      goodDecisions: ["嚴守右側止跌確認、3日冷卻期與關鍵支撐破位賣出紀律"],
+      summary: lastAiError ? `AI連線狀態: ${lastAiError}` : `已完成大盤結構評估與ATR動態倉位檢核。`,
+      goodDecisions: ["嚴守右側止跌確認、3日冷卻期與ATR波動率倉位控制"],
       badDecisions: ["無"],
       improvements: ["持續追蹤主敘事資金輪動與成交量變化"]
     };
@@ -322,8 +344,8 @@ export async function onRequestPost(context) {
       lastUpdated: `${today} (${isIntraday ? "盤中加權同步" : "雲端KV同步"})`,
       macroBullish,
       macroText: macroBullish
-        ? `🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）`
-        : `🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）`,
+        ? `🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・ATR動態上限20%）`
+        : `🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）`,
       spyBasePrice: spyBasePrice || (spyM ? spyM.price : 0),
       cash,
       watchlist: quotes,
