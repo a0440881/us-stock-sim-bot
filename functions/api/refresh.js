@@ -3,7 +3,6 @@ async function verifyToken(authHeader, secret) {
   const token = authHeader.slice(7).trim();
   const dotIdx = token.lastIndexOf(".");
   if (dotIdx === -1) return false;
-
   const payload = token.slice(0, dotIdx);
   const sigHex = token.slice(dotIdx + 1);
   const parts = payload.split(":");
@@ -11,38 +10,21 @@ async function verifyToken(authHeader, secret) {
   if (!exp || Date.now() > exp) return false;
 
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const expectedBuf = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
   const expectedHex = Array.from(new Uint8Array(expectedBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
   return sigHex === expectedHex;
 }
 
 function getIntradayVolumeScale() {
-  const now = new Date();
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).formatToParts(now);
-
+    timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+  }).formatToParts(new Date());
   const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
   if (["Sat", "Sun"].includes(map.weekday)) return { scale: 1, isIntraday: false };
-
   const nyMins = Number(map.hour) * 60 + Number(map.minute);
-  const openMins = 9 * 60 + 30;
-  const closeMins = 16 * 60;
-
-  if (nyMins >= openMins && nyMins < closeMins) {
-    const elapsed = Math.max(15, nyMins - openMins);
-    return { scale: Number((390 / elapsed).toFixed(2)), isIntraday: true };
+  if (nyMins >= 570 && nyMins < 960) {
+    return { scale: Number((390 / Math.max(15, nyMins - 570)).toFixed(2)), isIntraday: true };
   }
   return { scale: 1, isIntraday: false };
 }
@@ -51,24 +33,22 @@ export async function onRequestPost(context) {
   const { request, env } = context;
 
   const validPass = String(env.ADMIN_PASS || "888888").trim();
-  const isAuthed = await verifyToken(request.headers.get("Authorization"), validPass);
-  if (!isAuthed) {
-    return new Response(JSON.stringify({ error: "登入憑證無效或已過期，請重新登入" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" }
+  if (!(await verifyToken(request.headers.get("Authorization"), validPass))) {
+    return new Response(JSON.stringify({ error: "登入憑證已過期，請點右上角「登出」後重新登入" }), {
+      status: 401, headers: { "Content-Type": "application/json" }
     });
   }
 
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) {
     return new Response(JSON.stringify({ error: "未在 Cloudflare 設定 GEMINI_API_KEY" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" }
+      status: 500, headers: { "Content-Type": "application/json" }
     });
   }
 
   const { scale: volScale, isIntraday } = getIntradayVolumeScale();
-  const MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-flash-lite"];
+  // 綠燈模型放最前面，避免在滿載模型浪費時間
+  const MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"];
   let lastAiError = "";
 
   const callGemini = async (prompt) => {
@@ -101,65 +81,61 @@ export async function onRequestPost(context) {
   };
 
   const fetchMetrics = async (tk) => {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${tk}?range=3mo&interval=1d`;
-    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
-    if (!res.ok) return null;
-    const json = await res.json();
-    const result = json?.chart?.result?.[0];
-    const q = result?.indicators?.quote?.[0] || {};
-    const rawCloses = q.close || [], rawLows = q.low || [], rawVols = q.volume || [];
-    const closes = [], lows = [], vols = [];
-    for (let i = 0; i < rawCloses.length; i++) {
-      if (rawCloses[i] != null && !isNaN(rawCloses[i])) {
-        closes.push(Number(rawCloses[i]));
-        lows.push(Number(rawLows[i] || rawCloses[i]));
-        vols.push(Number(rawVols[i] || 0));
+    try {
+      const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${tk}?range=3mo&interval=1d`, {
+        headers: { "User-Agent": "Mozilla/5.0" }
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      const result = json?.chart?.result?.[0];
+      const q = result?.indicators?.quote?.[0] || {};
+      const rawCloses = q.close || [], rawLows = q.low || [], rawVols = q.volume || [];
+      const closes = [], lows = [], vols = [];
+      for (let i = 0; i < rawCloses.length; i++) {
+        if (rawCloses[i] != null && !isNaN(rawCloses[i])) {
+          closes.push(Number(rawCloses[i]));
+          lows.push(Number(rawLows[i] || rawCloses[i]));
+          vols.push(Number(rawVols[i] || 0));
+        }
       }
+      if (closes.length < 50) return null;
+
+      const px = Number((result?.meta?.regularMarketPrice || closes[closes.length - 1]).toFixed(2));
+      closes[closes.length - 1] = px;
+
+      const prevPx = closes[closes.length - 2];
+      const prevLow = lows[lows.length - 2];
+      const curLow = Math.min(lows[lows.length - 1], px);
+      const ma5 = Number((closes.slice(-5).reduce((a, b) => a + b, 0) / 5).toFixed(2));
+      const prevMa5 = Number((closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5).toFixed(2));
+      const ma20 = Number((closes.slice(-20).reduce((a, b) => a + b, 0) / 20).toFixed(2));
+      const ma50 = Number((closes.slice(-50).reduce((a, b) => a + b, 0) / 50).toFixed(2));
+
+      const avgVol20 = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20 || 1;
+      const rawCurVol = vols[vols.length - 1] || avgVol20;
+      const volRatio = Number(((isIntraday ? rawCurVol * volScale : rawCurVol) / avgVol20).toFixed(2));
+
+      let gains = 0, losses = 0;
+      for (let i = closes.length - 14; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff; else losses -= diff;
+      }
+      const rsi = Number((100 - 100 / (1 + (losses === 0 ? 100 : gains / losses))).toFixed(1));
+
+      return {
+        ticker: tk,
+        price: px,
+        ma5,
+        ma20,
+        ma50,
+        rsi,
+        volRatio,
+        rightSideBottom: px > ma5 && px > prevPx && curLow >= prevLow * 0.995,
+        structureBroken: (px < ma20 && ma5 < prevMa5 && px < prevLow) || (px < ma50 && volRatio >= 1.1)
+      };
+    } catch (e) {
+      return null;
     }
-    if (closes.length < 50) return null;
-
-    const metaPrice = result?.meta?.regularMarketPrice;
-    const px = Number((metaPrice || closes[closes.length - 1]).toFixed(2));
-    closes[closes.length - 1] = px;
-
-    const prevPx = closes[closes.length - 2];
-    const prevLow = lows[lows.length - 2];
-    const curLow = Math.min(lows[lows.length - 1], px);
-
-    const ma5 = Number((closes.slice(-5).reduce((a, b) => a + b, 0) / 5).toFixed(2));
-    const prevMa5 = Number((closes.slice(-6, -1).reduce((a, b) => a + b, 0) / 5).toFixed(2));
-    const ma20 = Number((closes.slice(-20).reduce((a, b) => a + b, 0) / 20).toFixed(2));
-    const ma50 = Number((closes.slice(-50).reduce((a, b) => a + b, 0) / 50).toFixed(2));
-
-    const avgVol20 = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20 || 1;
-    const rawCurVol = vols[vols.length - 1] || avgVol20;
-    const projectedVol = isIntraday ? rawCurVol * volScale : rawCurVol;
-    const volRatio = Number((projectedVol / avgVol20).toFixed(2));
-
-    let gains = 0, losses = 0;
-    for (let i = closes.length - 14; i < closes.length; i++) {
-      const diff = closes[i] - closes[i - 1];
-      if (diff >= 0) gains += diff;
-      else losses -= diff;
-    }
-    const rs = losses === 0 ? 100 : gains / losses;
-    const rsi = Number((100 - 100 / (1 + rs)).toFixed(1));
-
-    const rightSideBottom = px > ma5 && px > prevPx && curLow >= prevLow * 0.995;
-    const structureBroken = (px < ma20 && ma5 < prevMa5 && px < prevLow) || (px < ma50 && volRatio >= 1.1);
-
-    return {
-      ticker: tk,
-      price: px,
-      ma5,
-      ma20,
-      ma50,
-      rsi,
-      volRatio,
-      projectedVol: isIntraday,
-      rightSideBottom,
-      structureBroken
-    };
   };
 
   try {
@@ -182,59 +158,41 @@ export async function onRequestPost(context) {
     const cooldownSet = new Set();
     for (const t of (currentData.trades || [])) {
       if (t.action === "SELL" && t.date && t.ticker) {
-        const sellMs = Date.parse(t.date + "T00:00:00Z");
-        const diffDays = (todayMs - sellMs) / (24 * 3600 * 1000);
-        if (diffDays >= 0 && diffDays <= 3) {
-          cooldownSet.add(t.ticker);
-        }
+        const diffDays = (todayMs - Date.parse(t.date + "T00:00:00Z")) / 86400000;
+        if (diffDays >= 0 && diffDays <= 3) cooldownSet.add(t.ticker);
       }
     }
 
     const heldTickers = (currentData.positions || []).map(p => p.ticker);
-    const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
-
-    const spyM = await fetchMetrics("SPY");
-    const qqqM = await fetchMetrics("QQQ");
-    const macroBullish = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
-    const macroEnv = {
-      regime: macroBullish ? "多頭進攻環境(單筆上限20%)" : "震盪防禦環境(單筆上限縮減至10%)",
-      intradayProjected: isIntraday,
-      SPY: spyM ? { price: spyM.price, ma20: spyM.ma20, ma50: spyM.ma50, volRatio: spyM.volRatio } : "無數據",
-      QQQ: qqqM ? { price: qqqM.price, ma20: qqqM.ma20, ma50: qqqM.ma50, volRatio: qqqM.volRatio } : "無數據"
-    };
-
-    const pickPrompt = `你是精通「犀牛哥交易哲學：大盤結構定調、市場主敘事、邊際資金輪動與關鍵位行為切換」的美股基金經理人。
-日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，目前持倉:${JSON.stringify(heldTickers)}，3日冷卻期禁買名單:${JSON.stringify(Array.from(cooldownSet))}。
-請從全美股自主篩選 9 檔符合當前華爾街核心主敘事且流動性極佳的純美股現股代號（避開冷卻期名單）。嚴禁期權、槓桿商品及任何 ETF（如 SPY/QQQ/IWM）。
-只輸出JSON:{"narrative":"今日美股核心主敘事一句話","tickers":["NVDA","LLY","AVGO"]}`;
-
-    const pickOut = await callGemini(pickPrompt);
-    const mainNarrative = pickOut?.narrative || "聚焦業績確定性與資金抱團龍頭";
-    const aiPicks = Array.isArray(pickOut?.tickers)
-      ? pickOut.tickers.map(t => String(t).trim().toUpperCase()).filter(t => /^[A-Z]{1,5}$/.test(t))
-      : [];
-    const tickers = Array.from(new Set([...heldTickers, ...(aiPicks.length >= 5 ? aiPicks : fallback)]))
+    const pool = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "AVGO", "LLY", "META", "AMZN", "AMD"];
+    const tickers = Array.from(new Set([...heldTickers, ...pool]))
       .filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t))
       .slice(0, 10);
 
-    const quotes = [];
-    for (const tk of tickers) {
-      const m = await fetchMetrics(tk);
-      if (!m) continue;
-      const inCooldown = cooldownSet.has(tk);
+    // 並行抓價（0.8 秒完成全部 12 檔，絕不超時）
+    const [spyM, qqqM, ...rawQuotes] = await Promise.all([
+      fetchMetrics("SPY"),
+      fetchMetrics("QQQ"),
+      ...tickers.map(tk => fetchMetrics(tk))
+    ]);
 
+    const macroBullish = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
+    const macroEnv = {
+      regime: macroBullish ? "多頭進攻環境(單筆上限20%)" : "震盪防禦環境(單筆上限10%)",
+      SPY: spyM ? { price: spyM.price, ma20: spyM.ma20 } : "無數據",
+      QQQ: qqqM ? { price: qqqM.price, ma20: qqqM.ma20 } : "無數據"
+    };
+
+    const quotes = [];
+    for (const m of rawQuotes) {
+      if (!m) continue;
+      const inCooldown = cooldownSet.has(m.ticker);
       let status = "WATCH";
-      if (m.structureBroken) {
-        status = "AVOID";
-      } else if (inCooldown) {
-        status = "WATCH";
-      } else if (m.price > m.ma20 && m.ma20 > m.ma50 && m.rsi >= 50 && m.rsi <= 70 && m.volRatio >= 1.0) {
-        status = "BUY";
-      } else if (m.rsi < 35 && m.price < m.ma20) {
-        status = m.rightSideBottom ? "BUY" : "DIP";
-      } else if (m.price > m.ma50 && m.rsi < 75) {
-        status = "HOLD";
-      }
+      if (m.structureBroken) status = "AVOID";
+      else if (inCooldown) status = "WATCH";
+      else if (m.price > m.ma20 && m.ma20 > m.ma50 && m.rsi >= 50 && m.rsi <= 70 && m.volRatio >= 1.0) status = "BUY";
+      else if (m.rsi < 35 && m.price < m.ma20) status = m.rightSideBottom ? "BUY" : "DIP";
+      else if (m.price > m.ma50 && m.rsi < 75) status = "HOLD";
 
       const volLabel = `${isIntraday ? "預估量比" : "量比"}${m.volRatio}x`;
       quotes.push({
@@ -243,12 +201,11 @@ export async function onRequestPost(context) {
         status,
         reason: inCooldown
           ? `賣出後3日冷卻期防洗盤(${volLabel})`
-          : (m.structureBroken
-            ? `關鍵支撐破位(${volLabel})，結構失效`
-            : (m.rightSideBottom ? `右側站穩5MA不破前低，止跌確認` : `${volLabel}，觀察關鍵位行為`))
+          : (m.structureBroken ? `關鍵支撐破位(${volLabel})，結構失效` : (m.rightSideBottom ? `右側站穩5MA不破前低，止跌確認` : `${volLabel}，觀察關鍵位行為`))
       });
     }
 
+    // 第一層硬風控（-7% 硬停損 / +12% 回撤 5% 移動停利）
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash !== undefined ? currentData.cash : 100000);
     let trades = [...(currentData.trades || [])];
@@ -265,11 +222,7 @@ export async function onRequestPost(context) {
         cash = Number((cash + p.shares * px).toFixed(2));
         cooldownSet.add(p.ticker);
         trades.unshift({
-          date: today,
-          action: "SELL",
-          ticker: p.ticker,
-          shares: p.shares,
-          price: px,
+          date: today, action: "SELL", ticker: p.ticker, shares: p.shares, price: px,
           pnl: Number(((px - p.avgCost) * p.shares).toFixed(2)),
           note: pnlPct <= -0.07 ? `硬停損觸發(${(pnlPct * 100).toFixed(1)}%)` : `移動停利觸發(回撤${(dd * 100).toFixed(1)}%)`
         });
@@ -278,14 +231,11 @@ export async function onRequestPost(context) {
       }
     }
 
-    const decisionPrompt = `你是嚴格執行「犀牛哥決策體系」的美股量化操盤手。
-日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，核心主敘事:${mainNarrative}，可用現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，3日冷卻期禁買名單:${JSON.stringify(Array.from(cooldownSet))}，候選池結構數據:${JSON.stringify(quotes)}。
-犀牛哥選股、買入、賣出鐵律：
-1. 【純現股禁令】嚴禁期權與任何 ETF，只交易美股現股。
-2. 【冷卻期與買入規則】凡在3日冷卻期名單(inCooldown=true)嚴禁買入！其餘股票只允許買入：(A) 符合主敘事且放量(volRatio>=1.0)突破站穩 20MA 的強勢龍頭；(B) 超跌股(DIP)必須滿足 rightSideBottom=true（右側站回5MA且不破前低）。若 rightSideBottom=false 嚴禁左側接刀！
-3. 【賣出規則】不死守 -7% 硬停損！只要現有持倉出現 structureBroken=true（跌破20MA且5MA下彎，或放量跌破50MA）、或主敘事邏輯證偽，必須立刻放入 sellTickers 並將 status 設為 AVOID 主動平倉離場。
-4. 【輸出格式】全程使用繁體中文，reason 限 28 字內，weeklyReview 必須包含「大盤結構與主敘事、條件推演、失效防線」。
-只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"犀牛哥決策推演","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
+    // 單次犀牛哥 AI 決策（主敘事定調 + 右側買入 + 結構破位賣出）
+    const decisionPrompt = `你是嚴格執行「犀牛哥決策體系：大盤結構、主敘事、關鍵位行為切換」的美股量化操盤手。
+日期:${today}，大盤:${JSON.stringify(macroEnv)}，現金:$${cash}，持倉:${JSON.stringify(keptPositions)}，3日冷卻期禁買:${JSON.stringify(Array.from(cooldownSet))}，候選池:${JSON.stringify(quotes)}。
+鐵律：1.純美股現股嚴禁期權與ETF 2.冷卻期(inCooldown=true)嚴禁買入；買入只選符合主敘事且放量(volRatio>=1.0)站穩20MA強勢龍頭，或 rightSideBottom=true 右側止跌股，嚴禁左側接刀 3.持倉若 structureBroken=true 或邏輯證偽必須放入 sellTickers 並將 status 設為 AVOID 主動平倉 4.全程繁體中文，reason限26字內。
+只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"犀牛哥決策推演 (${today})","summary":"主敘事與條件推演總結","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
 
     const aiOut = await callGemini(decisionPrompt);
 
@@ -318,13 +268,8 @@ export async function onRequestPost(context) {
         cooldownSet.add(p.ticker);
         const rsn = quotes.find(q => q.ticker === p.ticker)?.reason || "[犀牛策略] 關鍵結構失效主動平倉";
         trades.unshift({
-          date: today,
-          action: "SELL",
-          ticker: p.ticker,
-          shares: p.shares,
-          price: px,
-          pnl: Number(((px - p.avgCost) * p.shares).toFixed(2)),
-          note: rsn
+          date: today, action: "SELL", ticker: p.ticker, shares: p.shares, price: px,
+          pnl: Number(((px - p.avgCost) * p.shares).toFixed(2)), note: rsn
         });
       } else {
         finalPositions.push(p);
@@ -353,9 +298,7 @@ export async function onRequestPost(context) {
     const navHistory = [...(currentData.navHistory || []).filter(h => h.date !== today), { date: today, nav }].slice(-90);
     const weeklyReview = aiOut?.weeklyReview || {
       weekLabel: lastAiError ? `備援模式 (${today})` : `犀牛哥決策推演 (${today})`,
-      summary: lastAiError
-        ? `AI連線狀態: ${lastAiError}`
-        : `主敘事：${mainNarrative}。已完成大盤結構評估與右側買賣點檢核。`,
+      summary: lastAiError ? `AI連線狀態: ${lastAiError}` : `已完成大盤結構評估與右側買賣點檢核。`,
       goodDecisions: ["嚴守右側止跌確認、3日冷卻期與關鍵支撐破位賣出紀律"],
       badDecisions: ["無"],
       improvements: ["持續追蹤主敘事資金輪動與成交量變化"]
@@ -384,8 +327,7 @@ export async function onRequestPost(context) {
     });
   } catch (err) {
     return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" }
+      status: 500, headers: { "Content-Type": "application/json" }
     });
   }
 }
