@@ -7,7 +7,7 @@ from google.genai import types
 TZ = timezone(timedelta(hours=8))
 TODAY = datetime.now(TZ).strftime("%Y-%m-%d")
 FALLBACK_TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"]
-MODELS = ["gemini-4-hydrogen", "gemini-4-neon"]
+MODEL_NAME = "gemini-4-hydrogen"
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
 
@@ -54,14 +54,13 @@ def call_ai(prompt):
     client = genai.Client(api_key=key)
     cfg = types.GenerateContentConfig(response_mime_type="application/json")
     err = ""
-    for w in [3, 6, 10]:
-        for m in MODELS:
-            try:
-                res = client.models.generate_content(model=m, contents=prompt, config=cfg)
-                return json.loads(res.text), m
-            except Exception as e:
-                err = f"[{m}] {str(e)[:80]}"
-                time.sleep(w)
+    for w in [5, 15]:
+        try:
+            res = client.models.generate_content(model=MODEL_NAME, contents=prompt, config=cfg)
+            return json.loads(res.text), MODEL_NAME
+        except Exception as e:
+            err = f"[{MODEL_NAME}] {str(e)[:120]}"
+            time.sleep(w)
     return None, err
 
 def main():
@@ -131,6 +130,7 @@ def main():
         else:
             kept.append(p)
 
+    time.sleep(3)
     p2 = (
         f"你是嚴格執行「犀牛哥決策體系」的美股操盤手。日期:{TODAY}，大盤:{json.dumps(macro_env, ensure_ascii=False)}，主敘事:{narrative}，現金:${cash}，持倉:{json.dumps(kept, ensure_ascii=False)}，3日冷卻期禁買:{list(cooldown_set)}，行情:{json.dumps(wlist, ensure_ascii=False)}。"
         "鐵律:1.純美股現股嚴禁期權與ETF 2.冷卻期名單(inCooldown=True)嚴禁買入；買入只選放量突破站穩20MA龍頭，或 rightSideBottom=True 右側止跌確認股，嚴禁左側接刀 3.持倉若 structureBroken=True 或支撐失效必須放入 sellTickers 並標為 AVOID 主動平倉 4.全程繁體中文，reason限28字內。"
