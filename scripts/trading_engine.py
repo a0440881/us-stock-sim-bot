@@ -7,7 +7,7 @@ from google.genai import types
 TZ = timezone(timedelta(hours=8))
 TODAY = datetime.now(TZ).strftime("%Y-%m-%d")
 FALLBACK_TICKERS = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"]
-MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
+MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"]
 DATA_FILE = "public/data.json"
 HTML_FILE = "public/index.html"
 
@@ -45,7 +45,7 @@ def fetch_metrics(tk):
         return None
     right_bottom = bool(px > ma5 and px > prev_px and cur_low >= prev_low * 0.995)
     struct_broken = bool((px < ma20 and ma5 < prev_ma5 and px < prev_low) or (px < ma50 and vol_ratio >= 1.1))
-    return {"ticker": tk, "price": px, "ma5": ma5, "ma20": ma20, "ma50": ma50, "rsi": rsi, "volRatio": vol_ratio, "rightSideBottom": right_bottom, "structureBroken": struct_broken}
+    return {"ticker": tk, "price": px, "prevPrice": prev_px, "ma5": ma5, "ma20": ma20, "ma50": ma50, "rsi": rsi, "volRatio": vol_ratio, "rightSideBottom": right_bottom, "structureBroken": struct_broken}
 
 def call_ai(prompt):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -176,9 +176,16 @@ def main():
                 trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": qmap[tk]["reason"]})
 
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in final_pos), 2)
-    hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY] + [{"date": TODAY, "nav": nav}]
+    prev_hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY]
+    spy_base = snum(db.get("spyBasePrice", 0.0))
+    if spy_base <= 0 and spy_m:
+        spy_base = spy_m["price"] if len(prev_hist) == 0 else spy_m.get("prevPrice", spy_m["price"])
+    spy_nav = round(100000.0 * (spy_m["price"] / spy_base), 2) if (spy_m and spy_base > 0) else 100000.0
+
+    norm_prev = [{"date": h["date"], "nav": h["nav"], "spyNav": h.get("spyNav", 100000.0 if idx == 0 else spy_nav)} for idx, h in enumerate(prev_hist)]
+    hist = norm_prev + [{"date": TODAY, "nav": nav, "spyNav": spy_nav}]
     rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_info}", "goodDecisions": ["嚴守右側確認與3日冷卻期風控"], "badDecisions": ["無"], "improvements": ["等待模型負載恢復"]}
-    db.update({"lastUpdated": TODAY, "macroBullish": macro_bull, "macroText": "🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）" if macro_bull else "🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）", "cash": cash, "watchlist": wlist, "positions": final_pos, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
+    db.update({"lastUpdated": TODAY, "macroBullish": macro_bull, "macroText": "🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）" if macro_bull else "🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）", "spyBasePrice": spy_base, "cash": cash, "watchlist": wlist, "positions": final_pos, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
 
     open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
     if os.path.exists(HTML_FILE):
