@@ -131,7 +131,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "量比0.59x・波動10.05%"
+      "reason": "[犀牛策略] 量能過低且波動率過大(10.05%)，暫不進場"
     },
     {
       "ticker": "MSFT",
@@ -181,8 +181,8 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "HOLD",
-      "reason": "右側站穩5MA不破前低(ATR 2.11%)"
+      "status": "BUY",
+      "reason": "[犀牛策略] 右側站穩均線且結構完整，具抱團強勢邏輯"
     }
   ],
   "positions": [
@@ -322,16 +322,17 @@
     }
   ],
   "weeklyReview": {
-    "weekLabel": "備援模式 (2026-12-09)",
-    "summary": "AI連線狀態: [gemini-4-hydrogen] 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high deman",
+    "weekLabel": "犀牛哥決策推演",
+    "summary": "市場維持震盪防禦，持倉多數站穩5MA，嚴控風險執行右側交易策略。",
     "goodDecisions": [
-      "嚴守右側確認、3日冷卻期與ATR動態倉位控制"
+      "嚴格執行冷卻期，未對MSFT盲目操作",
+      "持倉組合多數具備右側止跌特徵"
     ],
     "badDecisions": [
-      "無"
+      "現金餘額過低，機動調整空間受限"
     ],
     "improvements": [
-      "等待模型負載恢復"
+      "需優化龍頭股汰弱留強節奏，加強量能判讀精確度"
     ]
   },
   "macroBullish": false,
