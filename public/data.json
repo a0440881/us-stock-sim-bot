@@ -1,6 +1,6 @@
 {
   "lastUpdated": "2026-12-09",
-  "cash": 1286.26,
+  "cash": 121.22,
   "navHistory": [
     {
       "date": "2026-12-08",
@@ -13,76 +13,40 @@
   ],
   "watchlist": [
     {
-      "ticker": "MSFT",
-      "price": 476.88,
-      "ma20": 498.31,
-      "ma50": 515.96,
-      "rsi": 34.2,
-      "status": "AVOID",
-      "reason": "[AI] 跌破雙均線趨勢轉空，獲利了結"
-    },
-    {
       "ticker": "BAC",
       "price": 46.54,
-      "ma20": 48.92,
-      "ma50": 50.8,
-      "rsi": 27.2,
-      "status": "DIP",
-      "reason": "[AI] RSI超賣區間，暫抱待技術反彈"
+      "ma20": 48.72,
+      "ma50": 50.62,
+      "rsi": 29.6,
+      "status": "AVOID",
+      "reason": "[AI] 均線空頭排列，趨勢轉空建議汰弱留強"
     },
     {
       "ticker": "LLY",
       "price": 1424.1,
-      "ma20": 1402.91,
-      "ma50": 1315.09,
-      "rsi": 48.6,
+      "ma20": 1403.74,
+      "ma50": 1319.97,
+      "rsi": 51.7,
       "status": "HOLD",
-      "reason": "[AI] 多頭排列穩健，動能中性續抱"
+      "reason": "[AI] 多頭排列穩健，已達部位上限續抱觀察"
     },
     {
       "ticker": "COST",
       "price": 1085.86,
-      "ma20": 1092.11,
-      "ma50": 1024.38,
-      "rsi": 38.6,
+      "ma20": 1093.64,
+      "ma50": 1027.86,
+      "rsi": 39.8,
       "status": "HOLD",
-      "reason": "[AI] 守穩季線支撐，短線整理續抱"
+      "reason": "[AI] 跌破月線但季線有撐，偏弱震盪先續抱"
     },
     {
       "ticker": "AMZN",
       "price": 259.43,
-      "ma20": 259.41,
-      "ma50": 255.99,
-      "rsi": 51.0,
+      "ma20": 258.83,
+      "ma50": 256.18,
+      "rsi": 50.9,
       "status": "HOLD",
-      "reason": "[AI] 站穩雙均線偏多，惟近上限續抱"
-    },
-    {
-      "ticker": "NVDA",
-      "price": 129.86,
-      "ma20": 154.24,
-      "ma50": 192.81,
-      "rsi": 39.1,
-      "status": "AVOID",
-      "reason": "[AI] 均線空頭排列，弱勢整理避開"
-    },
-    {
-      "ticker": "AVGO",
-      "price": 312.04,
-      "ma20": 329.79,
-      "ma50": 336.59,
-      "rsi": 43.7,
-      "status": "AVOID",
-      "reason": "[AI] 受制均線反壓，趨勢偏空觀望"
-    },
-    {
-      "ticker": "PLTR",
-      "price": 184.42,
-      "ma20": 167.7,
-      "ma50": 181.6,
-      "rsi": 65.5,
-      "status": "WATCH",
-      "reason": "[AI] 突破季線轉強，待回測支撐布局"
+      "reason": "[AI] 站穩雙均線多頭格局，接近上限先續抱"
     },
     {
       "ticker": "META",
@@ -90,27 +54,56 @@
       "ma20": 623.17,
       "ma50": 659.84,
       "rsi": 57.6,
-      "status": "BUY",
-      "reason": "[AI] 突破季線且動能穩健，建議買進"
+      "status": "HOLD",
+      "reason": "[AI] 強勢站回季線之上，動能轉強續抱觀察"
     },
     {
-      "ticker": "TSLA",
-      "price": 364.7,
-      "ma20": 390.67,
-      "ma50": 382.13,
-      "rsi": 46.1,
-      "status": "WATCH",
-      "reason": "[AI] 失守雙均線，靜待止跌訊號出現"
+      "ticker": "NVDA",
+      "price": 129.86,
+      "ma20": 151.85,
+      "ma50": 190.85,
+      "rsi": 39.3,
+      "status": "AVOID",
+      "reason": "[AI] 均線空頭排列且遠低季線，弱勢建議避開"
+    },
+    {
+      "ticker": "AVGO",
+      "price": 312.04,
+      "ma20": 329.33,
+      "ma50": 335.8,
+      "rsi": 41.1,
+      "status": "AVOID",
+      "reason": "[AI] 股價位於雙均線之下，動能偏弱暫且避開"
+    },
+    {
+      "ticker": "AMD",
+      "price": 418.96,
+      "ma20": 473.73,
+      "ma50": 523.08,
+      "rsi": 38.8,
+      "status": "AVOID",
+      "reason": "[AI] 呈現明顯空頭排列，跌勢未止建議避開"
+    },
+    {
+      "ticker": "PLTR",
+      "price": 184.42,
+      "ma20": 167.7,
+      "ma50": 181.6,
+      "rsi": 65.5,
+      "status": "BUY",
+      "reason": "[AI] 強勢突破季線且動能佳，建議分批買進"
+    },
+    {
+      "ticker": "CRWD",
+      "price": 257.23,
+      "ma20": 232.13,
+      "ma50": 244.52,
+      "rsi": 61.6,
+      "status": "BUY",
+      "reason": "[AI] 突破雙均線且RSI轉強，可分批布局"
     }
   ],
   "positions": [
-    {
-      "ticker": "BAC",
-      "shares": 429,
-      "avgCost": 46.54,
-      "currentPrice": 46.54,
-      "highestPrice": 46.54
-    },
     {
       "ticker": "LLY",
       "shares": 14,
@@ -138,9 +131,50 @@
       "avgCost": 660.62,
       "currentPrice": 660.62,
       "highestPrice": 660.62
+    },
+    {
+      "ticker": "PLTR",
+      "shares": 109,
+      "avgCost": 184.42,
+      "currentPrice": 184.42,
+      "highestPrice": 184.42
+    },
+    {
+      "ticker": "CRWD",
+      "shares": 4,
+      "avgCost": 257.23,
+      "currentPrice": 257.23,
+      "highestPrice": 257.23
     }
   ],
   "trades": [
+    {
+      "date": "2026-12-09",
+      "action": "BUY",
+      "ticker": "CRWD",
+      "shares": 4,
+      "price": 257.23,
+      "pnl": 0.0,
+      "note": "[AI] 突破雙均線且RSI轉強，可分批布局"
+    },
+    {
+      "date": "2026-12-09",
+      "action": "BUY",
+      "ticker": "PLTR",
+      "shares": 109,
+      "price": 184.42,
+      "pnl": 0.0,
+      "note": "[AI] 強勢突破季線且動能佳，建議分批買進"
+    },
+    {
+      "date": "2026-12-09",
+      "action": "SELL",
+      "ticker": "BAC",
+      "shares": 429,
+      "price": 46.54,
+      "pnl": 0.0,
+      "note": "[AI] 均線空頭排列，趨勢轉空建議汰弱留強"
+    },
     {
       "date": "2026-12-09",
       "action": "BUY",
@@ -207,18 +241,18 @@
   ],
   "weeklyReview": {
     "weekLabel": "AI自主選股覆盤",
-    "summary": "目前投組近滿倉且單一持倉接近20%上限，保留LLY、COST與AMZN等多頭格局標的，果斷獲利了結趨勢轉空的MSFT以釋放資金，轉進突破季線的META優化配置。",
+    "summary": "本周執行汰弱留強策略，出清均線轉空的BAC以釋放資金，轉進強勢突破季線的PLTR與CRWD，其餘多頭核心持股續抱並嚴守單一標的20%上限。",
     "goodDecisions": [
-      "及時賣出跌破雙均線且權重略超20%上限的MSFT，鎖定獲利並降低下檔風險",
-      "持續抱牢處於多頭排列的LLY與AMZN，兼顧趨勢動能與單一持股上限規範"
+      "嚴格過濾空頭排列標的，避開NVDA、AVGO與AMD的下行風險",
+      "維持LLY、AMZN及META等均線多頭部位，且妥善控制單一持倉低於20%"
     ],
     "badDecisions": [
-      "現金水位過低僅剩約599美元，導致面對新強勢股時缺乏即時加碼彈性",
-      "BAC雖已進入RSI超賣區但仍處空頭均線下，進場時機略顯過早"
+      "BAC於均線轉弱階段未及時減倉，導致承受短線超賣修正",
+      "帳上現金比重偏低，面對新突破標的需先賣股才能騰出買進空間"
     ],
     "improvements": [
-      "嚴格執行技術面汰弱留強，將資金集中於站上季線且動能健康之個股",
-      "適度保留部分現金緩衝部位，避免滿倉運作時受限於20%單一標的上限而錯失良機"
+      "強化跌破20日均線且趨勢轉空時的紀律性減碼機制",
+      "適度維持現金彈性，並於強勢股突破均線時採分批配置以控管波動"
     ]
   }
 }
