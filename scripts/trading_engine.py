@@ -44,9 +44,9 @@ def call_ai(prompt):
 
 def ai_pick_tickers(held_tickers):
     p = (
-        f"你是頂級美股主動型基金經理人。今天日期:{TODAY}。目前持倉:{held_tickers}。"
-        "請根據當前美股產業動能、財報趨勢與流動性，從全美股自主篩選出9檔最具波段與趨勢操作價值的純美股現股代號。"
-        "規則:1.只選流動性佳的美國上市個股(如科技、半導體、醫療、金融、消費龍頭) 2.嚴禁期權、槓桿商品及任何ETF(如SPY/QQQ)。"
+        f"你是頂級美股主動型基金經理人。日期:{TODAY}。目前持倉:{held_tickers}。"
+        "請根據當前美股產業動能與趨勢，從全美股自主篩選9檔最具波段操作價值的純美股現股代號。"
+        "規則:1.只選流動性佳的美國上市個股 2.嚴禁期權、槓桿商品及任何ETF(如SPY/QQQ)。"
         '只輸出JSON:{"tickers":["NVDA","LLY","AVGO"]}'
     )
     out, _ = call_ai(p)
@@ -84,7 +84,7 @@ def main():
         px = pmap.get(tk, snum(p["currentPrice"]))
         p["currentPrice"], p["highestPrice"] = px, max(snum(p.get("highestPrice", px)), px)
         pnl_p, max_p, dd = (px - cost) / cost, (p["highestPrice"] - cost) / cost, (px - p["highestPrice"]) / p["highestPrice"]
-        note = f"觸發硬停損({pnl_p*100:.1f}%)" if pnl_p <= -0.07 else (f"觸發移動停利(回撤{dd*100:.1f}%)" if max_p >= 0.12 and dd <= -0.05 else None)
+        note = f"硬停損賣出({pnl_p*100:.1f}%)" if pnl_p <= -0.07 else (f"移動停利賣出(回撤{dd*100:.1f}%)" if max_p >= 0.12 and dd <= -0.05 else None)
         if note:
             cash = round(cash + p["shares"] * px, 2)
             trades.insert(0, {"date": TODAY, "action": "SELL", "ticker": tk, "shares": p["shares"], "price": px, "pnl": round((px - cost) * p["shares"], 2), "note": note})
@@ -92,41 +92,52 @@ def main():
             kept.append(p)
 
     p2 = (
-        f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，持倉:{json.dumps(kept, ensure_ascii=False)}，"
-        f"AI自選池行情:{json.dumps(wlist, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。"
-        "請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)，並生成weeklyReview。"
-        '只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
+        f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，目前持倉:{json.dumps(kept, ensure_ascii=False)}，"
+        f"行情:{json.dumps(wlist, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。"
+        "請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)。若現有持倉趨勢轉空或建議獲利了結，請放入sellTickers並將status設為AVOID。"
+        '只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["TSLA"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
     )
     ai_out, ai_info = call_ai(p2)
+    sell_targets = set()
     if ai_out and isinstance(ai_out.get("watchlist"), list):
         amap = {x["ticker"]: x for x in ai_out["watchlist"] if "ticker" in x}
         for i in wlist:
             if i["ticker"] in amap:
                 i["status"] = amap[i["ticker"]].get("status", i["status"])
                 i["reason"] = "[AI] " + amap[i["ticker"]].get("reason", i["reason"])
-        targets = [t for t in ai_out.get("buyTickers", []) if t not in {"SPY", "QQQ", "IWM", "DIA"}]
+        buy_targets = [t for t in ai_out.get("buyTickers", []) if t not in {"SPY", "QQQ", "IWM", "DIA"}]
+        sell_targets = set(ai_out.get("sellTickers", [])) | {k for k, v in amap.items() if v.get("status") == "AVOID"}
     else:
-        targets = [i["ticker"] for i in wlist if i["status"] == "BUY"]
+        buy_targets = [i["ticker"] for i in wlist if i["status"] == "BUY"]
 
-    pos_list = kept
-    held = {p["ticker"] for p in pos_list}
-    nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
-    for tk in targets:
-        if tk in pmap and tk not in held:
+    final_pos = []
+    for p in kept:
+        tk, cost, px = p["ticker"], p["avgCost"], p["currentPrice"]
+        if tk in sell_targets:
+            cash = round(cash + p["shares"] * px, 2)
+            rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "[AI] 趨勢轉弱主動賣出")
+            trades.insert(0, {"date": TODAY, "action": "SELL", "ticker": tk, "shares": p["shares"], "price": px, "pnl": round((px - cost) * p["shares"], 2), "note": rsn})
+        else:
+            final_pos.append(p)
+
+    held = {p["ticker"] for p in final_pos}
+    nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in final_pos), 2)
+    for tk in buy_targets:
+        if tk in pmap and tk not in held and tk not in sell_targets:
             px = pmap[tk]
             bud = min(nav * 0.20, cash)
             sh = int(bud // px) if bud >= px * 2 else 0
             if sh > 0:
                 cash = round(cash - sh * px, 2)
-                pos_list.append({"ticker": tk, "shares": sh, "avgCost": px, "currentPrice": px, "highestPrice": px})
+                final_pos.append({"ticker": tk, "shares": sh, "avgCost": px, "currentPrice": px, "highestPrice": px})
                 held.add(tk)
-                rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "AI自主選股買進")
+                rsn = next((x["reason"] for x in wlist if x["ticker"] == tk), "[AI] 自主選股買進")
                 trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": rsn})
 
-    nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in pos_list), 2)
+    nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in final_pos), 2)
     hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY] + [{"date": TODAY, "nav": nav}]
     rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_info}", "goodDecisions": ["嚴格執行風控"], "badDecisions": ["無"], "improvements": ["等待模型負載恢復"]}
-    db.update({"lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": pos_list, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
+    db.update({"lastUpdated": TODAY, "cash": cash, "watchlist": wlist, "positions": final_pos, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
 
     open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
     if os.path.exists(HTML_FILE):
