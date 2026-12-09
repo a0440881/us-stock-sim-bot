@@ -1,13 +1,5 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
-  const auth = request.headers.get("Authorization") || "";
-  if (!auth.startsWith("Bearer ") || auth.length < 15) {
-    return new Response(JSON.stringify({ error: "請先登入會員帳號" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" }
-    });
-  }
-
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) {
     return new Response(JSON.stringify({ error: "未在 Cloudflare 設定 GEMINI_API_KEY" }), {
@@ -16,13 +8,45 @@ export async function onRequestPost(context) {
     });
   }
 
+  const callGemini = async (prompt) => {
+    for (const model of ["gemini-4-hydrogen", "gemini-4-neon"]) {
+      try {
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        if (gRes.ok) {
+          const gJson = await gRes.json();
+          const rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) return JSON.parse(rawText);
+        }
+      } catch (e) {}
+    }
+    return null;
+  };
+
   try {
     const body = await request.json();
     const currentData = body.currentData || {};
+    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     const heldTickers = (currentData.positions || []).map(p => p.ticker);
     const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
-    const tickers = Array.from(new Set([...heldTickers, ...fallback])).slice(0, 10);
 
+    // 1. AI 自主從全美股篩選潛力標的（嚴禁期權與 ETF）
+    const pickPrompt = `你是頂級美股主動型基金經理人。日期:${today}，目前持倉:${JSON.stringify(heldTickers)}。請從全美股自主篩選9檔最具波段操作價值的純美股現股代號。規則:1.只選流動性佳的美國上市個股 2.嚴禁期權、槓桿商品及任何ETF(如SPY/QQQ)。只輸出JSON:{"tickers":["NVDA","LLY","AVGO"]}`;
+    const pickOut = await callGemini(pickPrompt);
+    const aiPicks = Array.isArray(pickOut?.tickers)
+      ? pickOut.tickers.map(t => String(t).trim().toUpperCase()).filter(t => /^[A-Z]{1,5}$/.test(t))
+      : [];
+    const tickers = Array.from(new Set([...heldTickers, ...(aiPicks.length >= 5 ? aiPicks : fallback)]))
+      .filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t))
+      .slice(0, 10);
+
+    // 2. 即時抓取美股報價與計算 20MA / 50MA / RSI(14)
     const quotes = [];
     for (const tk of tickers) {
       const url = `https://query1.finance.yahoo.com/v8/finance/chart/${tk}?range=3mo&interval=1d`;
@@ -58,13 +82,12 @@ export async function onRequestPost(context) {
       quotes.push({ ticker: tk, price: px, ma20, ma50, rsi, status, reason: `均線與RSI(${rsi})即時初篩` });
     }
 
-    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    // 3. 第一層風控：硬停損 -7% 與移動停利 +12% 回撤 5%
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash || 100000);
     let trades = [...(currentData.trades || [])];
     const keptPositions = [];
 
-    // 第一層：硬性風控停損/移動停利賣出
     for (const p of (currentData.positions || [])) {
       const px = pmap[p.ticker] || p.currentPrice;
       const highest = Math.max(p.highestPrice || px, px);
@@ -88,58 +111,43 @@ export async function onRequestPost(context) {
       }
     }
 
-    const prompt = `你是專業美股量化基金經理人。日期:${today}，現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，行情:${JSON.stringify(quotes)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)。若現有持倉趨勢轉空或建議獲利減碼，請務必將該代號放入sellTickers並將status設為AVOID。只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
-
-    let aiOut = null;
-    for (const model of ["gemini-4-hydrogen", "gemini-4-neon"]) {
-      const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
-      if (gRes.ok) {
-        const gJson = await gRes.json();
-        const rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) {
-          aiOut = JSON.parse(rawText);
-          break;
-        }
-      }
-    }
+    // 4. 第二層 AI 決策：分類評級、主動平倉 AVOID 持倉與買進新標的
+    const decisionPrompt = `你是專業美股量化基金經理人。日期:${today}，現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，行情:${JSON.stringify(quotes)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)。若現有持倉趨勢轉空或建議獲利了結，請放入sellTickers並將status設為AVOID。只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"AI即時自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
+    const aiOut = await callGemini(decisionPrompt);
 
     let buyTargets = [];
-    const sellSet = new Set();
+    let sellTargets = new Set();
     if (aiOut && Array.isArray(aiOut.watchlist)) {
       const amap = Object.fromEntries(aiOut.watchlist.map(x => [x.ticker, x]));
       for (const q of quotes) {
         if (amap[q.ticker]) {
           q.status = amap[q.ticker].status || q.status;
           q.reason = "[AI] " + (amap[q.ticker].reason || q.reason);
-          if (q.status === "AVOID") sellSet.add(q.ticker);
         }
       }
-      (aiOut.sellTickers || []).forEach(t => sellSet.add(t));
-      buyTargets = (aiOut.buyTickers || []).filter(t => !["SPY", "QQQ"].includes(t));
+      buyTargets = (aiOut.buyTickers || []).filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t));
+      sellTargets = new Set([
+        ...(aiOut.sellTickers || []),
+        ...Object.entries(amap).filter(([_, v]) => v.status === "AVOID").map(([k]) => k)
+      ]);
     } else {
       buyTargets = quotes.filter(q => q.status === "BUY").map(q => q.ticker);
     }
 
-    // 第二層：AI 判 AVOID / sellTickers 主動平倉賣出
+    // 執行 AI 主動賣出
     const finalPositions = [];
     for (const p of keptPositions) {
-      if (sellSet.has(p.ticker)) {
-        cash = Number((cash + p.shares * p.currentPrice).toFixed(2));
+      if (sellTargets.has(p.ticker)) {
+        const px = p.currentPrice;
+        cash = Number((cash + p.shares * px).toFixed(2));
         const rsn = quotes.find(q => q.ticker === p.ticker)?.reason || "[AI] 趨勢轉弱主動賣出";
         trades.unshift({
           date: today,
           action: "SELL",
           ticker: p.ticker,
           shares: p.shares,
-          price: p.currentPrice,
-          pnl: Number(((p.currentPrice - p.avgCost) * p.shares).toFixed(2)),
+          price: px,
+          pnl: Number(((px - p.avgCost) * p.shares).toFixed(2)),
           note: rsn
         });
       } else {
@@ -147,10 +155,11 @@ export async function onRequestPost(context) {
       }
     }
 
+    // 執行 AI 買進（單一標的上限 20%）
     const heldSet = new Set(finalPositions.map(p => p.ticker));
     let nav = cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
     for (const tk of buyTargets) {
-      if (pmap[tk] && !heldSet.has(tk) && !sellSet.has(tk)) {
+      if (pmap[tk] && !heldSet.has(tk) && !sellTargets.has(tk)) {
         const px = pmap[tk];
         const bud = Math.min(nav * 0.20, cash);
         const sh = bud >= px * 2 ? Math.floor(bud / px) : 0;
@@ -158,7 +167,7 @@ export async function onRequestPost(context) {
           cash = Number((cash - sh * px).toFixed(2));
           finalPositions.push({ ticker: tk, shares: sh, avgCost: px, currentPrice: px, highestPrice: px });
           heldSet.add(tk);
-          const rsn = quotes.find(q => q.ticker === tk)?.reason || "AI即時買進";
+          const rsn = quotes.find(q => q.ticker === tk)?.reason || "[AI] 自主選股買進";
           trades.unshift({ date: today, action: "BUY", ticker: tk, shares: sh, price: px, pnl: 0, note: rsn });
         }
       }
@@ -169,12 +178,12 @@ export async function onRequestPost(context) {
     const weeklyReview = aiOut?.weeklyReview || currentData.weeklyReview || {
       weekLabel: `即時行情更新 (${today})`,
       summary: "已完成最新美股報價同步與風控結算。",
-      goodDecisions: ["即時同步最新收盤報價"],
+      goodDecisions: ["即時同步最新美股行情"],
       badDecisions: ["無"],
-      improvements: ["持續觀察趨勢訊號"]
+      improvements: ["持續追蹤趨勢訊號"]
     };
 
-    return new Response(JSON.stringify({
+    const updated = {
       lastUpdated: `${today} (即時同步)`,
       cash,
       watchlist: quotes,
@@ -182,7 +191,11 @@ export async function onRequestPost(context) {
       trades: trades.slice(0, 50),
       navHistory,
       weeklyReview
-    }), { headers: { "Content-Type": "application/json" } });
+    };
+
+    return new Response(JSON.stringify(updated), {
+      headers: { "Content-Type": "application/json" }
+    });
   } catch (err) {
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,
