@@ -37,8 +37,8 @@ function getIntradayVolumeScale() {
   if (["Sat", "Sun"].includes(map.weekday)) return { scale: 1, isIntraday: false };
 
   const nyMins = Number(map.hour) * 60 + Number(map.minute);
-  const openMins = 9 * 60 + 30;  // 09:30 ET
-  const closeMins = 16 * 60;     // 16:00 ET
+  const openMins = 9 * 60 + 30;
+  const closeMins = 16 * 60;
 
   if (nyMins >= openMins && nyMins < closeMins) {
     const elapsed = Math.max(15, nyMins - openMins);
@@ -50,7 +50,6 @@ function getIntradayVolumeScale() {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // 1. 安全驗證：檢查登入 Token
   const validPass = String(env.ADMIN_PASS || "888888").trim();
   const isAuthed = await verifyToken(request.headers.get("Authorization"), validPass);
   if (!isAuthed) {
@@ -69,30 +68,34 @@ export async function onRequestPost(context) {
   }
 
   const { scale: volScale, isIntraday } = getIntradayVolumeScale();
+  const MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-flash-lite"];
   let lastAiError = "";
 
-  // 2. 僅使用單一模型 gemini-4-hydrogen
   const callGemini = async (prompt) => {
-    const model = "gemini-4-hydrogen";
-    try {
-      const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
-      if (gRes.ok) {
-        const gJson = await gRes.json();
-        const rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) return JSON.parse(rawText);
-      } else {
-        const errTxt = await gRes.text();
-        lastAiError = `[${model}] HTTP ${gRes.status}: ${errTxt.slice(0, 140)}`;
+    for (const model of MODELS) {
+      try {
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        if (gRes.ok) {
+          const gJson = await gRes.json();
+          const rawText = gJson?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawText) {
+            lastAiError = "";
+            return JSON.parse(rawText);
+          }
+        } else {
+          const errTxt = await gRes.text();
+          lastAiError = `[${model}] HTTP ${gRes.status}: ${errTxt.slice(0, 120)}`;
+        }
+      } catch (e) {
+        lastAiError = `[${model}] ${e.message}`;
       }
-    } catch (e) {
-      lastAiError = `[${model}] ${e.message}`;
     }
     return null;
   };
@@ -176,7 +179,6 @@ export async function onRequestPost(context) {
     const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     const todayMs = Date.parse(today + "T00:00:00Z");
 
-    // 3. 賣出後 3 天冷卻期名單（防洗盤）
     const cooldownSet = new Set();
     for (const t of (currentData.trades || [])) {
       if (t.action === "SELL" && t.date && t.ticker) {
@@ -191,7 +193,6 @@ export async function onRequestPost(context) {
     const heldTickers = (currentData.positions || []).map(p => p.ticker);
     const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
 
-    // 4. 大盤環境定調（SPY / QQQ 僅作風控溫度計）
     const spyM = await fetchMetrics("SPY");
     const qqqM = await fetchMetrics("QQQ");
     const macroBullish = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
@@ -202,7 +203,6 @@ export async function onRequestPost(context) {
       QQQ: qqqM ? { price: qqqM.price, ma20: qqqM.ma20, ma50: qqqM.ma50, volRatio: qqqM.volRatio } : "無數據"
     };
 
-    // 5. 犀牛哥主敘事與資金輪動選股
     const pickPrompt = `你是精通「犀牛哥交易哲學：大盤結構定調、市場主敘事、邊際資金輪動與關鍵位行為切換」的美股基金經理人。
 日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，目前持倉:${JSON.stringify(heldTickers)}，3日冷卻期禁買名單:${JSON.stringify(Array.from(cooldownSet))}。
 請從全美股自主篩選 9 檔符合當前華爾街核心主敘事且流動性極佳的純美股現股代號（避開冷卻期名單）。嚴禁期權、槓桿商品及任何 ETF（如 SPY/QQQ/IWM）。
@@ -217,7 +217,6 @@ export async function onRequestPost(context) {
       .filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t))
       .slice(0, 10);
 
-    // 6. 計算個股結構與行為切換點指標
     const quotes = [];
     for (const tk of tickers) {
       const m = await fetchMetrics(tk);
@@ -250,7 +249,6 @@ export async function onRequestPost(context) {
       });
     }
 
-    // 7. 第一層硬風控兜底（-7% 硬停損 / +12% 回撤 5% 移動停利）
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash !== undefined ? currentData.cash : 100000);
     let trades = [...(currentData.trades || [])];
@@ -280,7 +278,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 8. 第二層犀牛哥 AI 決策
     const decisionPrompt = `你是嚴格執行「犀牛哥決策體系」的美股量化操盤手。
 日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，核心主敘事:${mainNarrative}，可用現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，3日冷卻期禁買名單:${JSON.stringify(Array.from(cooldownSet))}，候選池結構數據:${JSON.stringify(quotes)}。
 犀牛哥選股、買入、賣出鐵律：
@@ -313,7 +310,6 @@ export async function onRequestPost(context) {
       sellTargets = new Set(quotes.filter(q => q.structureBroken).map(q => q.ticker));
     }
 
-    // 執行犀牛哥結構失效主動賣出
     const finalPositions = [];
     for (const p of keptPositions) {
       if (sellTargets.has(p.ticker)) {
@@ -335,7 +331,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 執行犀牛哥右側買進
     const maxPosRatio = macroBullish ? 0.20 : 0.10;
     const heldSet = new Set(finalPositions.map(p => p.ticker));
     let nav = cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
