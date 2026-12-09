@@ -95,7 +95,7 @@ def main():
         f"你是專業美股量化基金經理人。日期:{TODAY}，現金:${cash}，目前持倉:{json.dumps(kept, ensure_ascii=False)}，"
         f"行情:{json.dumps(wlist, ensure_ascii=False)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。"
         "請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)。若現有持倉趨勢轉空或建議獲利了結，請放入sellTickers並將status設為AVOID。"
-        '只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["TSLA"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
+        '只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}'
     )
     ai_out, ai_info = call_ai(p2)
     sell_targets = set()
