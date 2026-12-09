@@ -23,7 +23,7 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 均線多頭排列，醫療防禦龍頭續抱"
+      "reason": "量比0.82x，觀察關鍵位"
     },
     {
       "ticker": "COST",
@@ -36,7 +36,7 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 縮量微破月線仍守季線，防禦續抱"
+      "reason": "量比0.63x，觀察關鍵位"
     },
     {
       "ticker": "AMZN",
@@ -49,7 +49,7 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側止跌站穩各均線，續抱觀察"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "META",
@@ -62,7 +62,7 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 放量右側突破季線，權值龍頭續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "PLTR",
@@ -75,7 +75,7 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 右側站穩均線之上，趨勢完好續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "CRWD",
@@ -88,7 +88,7 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "HOLD",
-      "reason": "[犀牛策略] 帶量右側站穩均線，結構轉強續抱"
+      "reason": "右側站穩5MA不破前低"
     },
     {
       "ticker": "NVDA",
@@ -101,7 +101,7 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 均線空頭且無右側訊號，嚴禁接刀"
+      "reason": "量比0.59x，觀察關鍵位"
     },
     {
       "ticker": "AVGO",
@@ -114,7 +114,7 @@
       "rightSideBottom": false,
       "structureBroken": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 跌破短中期均線無右側訊號，觀望"
+      "reason": "量比0.79x，觀察關鍵位"
     },
     {
       "ticker": "MSFT",
@@ -127,20 +127,20 @@
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 右側站穩五日線但受制月線，現金不足"
+      "reason": "右側站穩5MA不破前低"
     },
     {
-      "ticker": "WMT",
-      "price": 126.31,
-      "ma5": 126.29,
-      "ma20": 127.93,
-      "ma50": 121.15,
-      "rsi": 46.8,
-      "volRatio": 0.74,
+      "ticker": "UNH",
+      "price": 361.58,
+      "ma5": 360.91,
+      "ma20": 366.42,
+      "ma50": 383.65,
+      "rsi": 37.9,
+      "volRatio": 0.75,
       "rightSideBottom": true,
       "structureBroken": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 右側站穩五日線仍壓月線下，先觀望"
+      "reason": "右側站穩5MA不破前低"
     }
   ],
   "positions": [
@@ -280,20 +280,16 @@
     }
   ],
   "weeklyReview": {
-    "weekLabel": "犀牛哥決策推演",
-    "summary": "大盤SPY與QQQ縮量跌破短中期均線且未見右側止跌，處於防禦控倉期；帳戶現金僅剩121.22美元，現有六檔持倉結構皆未破壞且多數具備右側止跌或醫療防禦屬性，故維持現有倉位不盲目追高或左側接刀。",
+    "weekLabel": "備援模式 (2026-12-09)",
+    "summary": "AI連線狀態: [gemini-4-neon] 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu",
     "goodDecisions": [
-      "嚴守防禦紀律，對未出現右側訊號的NVDA與AVGO保持觀望不接刀",
-      "保留站穩右側均線的META、AMZN、PLTR與CRWD，順應資金輪動至高現金流權值與核心股",
-      "持有醫療防禦龍頭LLY且均線維持多頭排列，有效對沖大盤震盪風險"
+      "嚴守右側確認與結構破位風控"
     ],
     "badDecisions": [
-      "帳戶現金水位過低僅餘121.22美元，導致大盤震盪期缺乏靈活加碼與調倉空間",
-      "COST微幅跌破5日與20日均線且尚未見右側止跌，需緊盯季線與前低支撐以防轉弱"
+      "無"
     ],
     "improvements": [
-      "若COST後續放量跌破支撐或大盤進一步轉弱，應果斷減倉以釋放防禦現金",
-      "靜待大盤放量站回20日均線或出現右側止跌訊號後，再行評估MSFT等右側轉強標的"
+      "等待模型負載恢復"
     ]
   }
 }
