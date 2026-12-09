@@ -13,7 +13,6 @@
 </head>
 <body class="p-4 md:p-6 max-w-7xl mx-auto">
 
-  <!-- 會員登入閘門 -->
   <div id="loginGate" class="min-h-[85vh] flex items-center justify-center">
     <div class="card p-6 md:p-8 w-full max-w-sm shadow-2xl">
       <div class="text-center mb-6">
@@ -21,22 +20,21 @@
         <h1 class="text-xl font-bold text-white mt-3">美股AI模擬戰情室・會員登入</h1>
         <p class="text-xs text-slate-400 mt-1">請登入以查看即時持倉、AI決策與成交明細</p>
       </div>
-      <form onsubmit="handleLogin(event)" class="space-y-4">
+      <div class="space-y-4">
         <div>
           <label class="block text-xs text-slate-400 mb-1">會員帳號</label>
-          <input id="loginUser" type="text" required placeholder="請輸入帳號" class="w-full px-3 py-2 text-sm bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500" />
+          <input id="loginUser" type="text" placeholder="請輸入帳號" class="w-full px-3 py-2 text-sm bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500" />
         </div>
         <div>
           <label class="block text-xs text-slate-400 mb-1">登入密碼</label>
-          <input id="loginPass" type="password" required placeholder="請輸入密碼" class="w-full px-3 py-2 text-sm bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500" />
+          <input id="loginPass" type="password" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter')handleLogin()" class="w-full px-3 py-2 text-sm bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500" />
         </div>
         <div id="loginErr" class="text-xs text-rose-400 hidden"></div>
-        <button id="loginBtn" type="submit" class="w-full py-2.5 text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">登入戰情室</button>
-      </form>
+        <button id="loginBtn" type="button" onclick="handleLogin()" class="w-full py-2.5 text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">登入戰情室</button>
+      </div>
     </div>
   </div>
 
-  <!-- 主戰情室內容（登入後顯示） -->
   <div id="appMain" class="hidden">
     <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 pb-4 border-b border-slate-800">
       <div>
@@ -48,8 +46,8 @@
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
         <span id="lastUpdated" class="text-xs text-amber-400">載入數據中...</span>
-        <button id="refreshBtn" onclick="liveRefresh()" class="px-3 py-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">即時更新行情與AI</button>
-        <button onclick="handleLogout()" class="px-3 py-1.5 text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 rounded-lg">登出</button>
+        <button id="refreshBtn" type="button" onclick="liveRefresh()" class="px-3 py-1.5 text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">即時更新行情與AI</button>
+        <button type="button" onclick="handleLogout()" class="px-3 py-1.5 text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 rounded-lg">登出</button>
       </div>
     </header>
 
@@ -110,12 +108,12 @@
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
         <h2 class="text-sm font-semibold text-white">AI 自主選股・五大分類觀察矩陣</h2>
         <div class="flex flex-wrap gap-1.5 text-xs">
-          <button onclick="setFilter('ALL')" class="px-2.5 py-1 rounded bg-indigo-600 text-white">全部</button>
-          <button onclick="setFilter('BUY')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">買進 Buy</button>
-          <button onclick="setFilter('HOLD')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">持有 Hold</button>
-          <button onclick="setFilter('WATCH')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">觀望 Watch</button>
-          <button onclick="setFilter('DIP')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">抄底觀察 Dip</button>
-          <button onclick="setFilter('AVOID')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">避開 Avoid</button>
+          <button type="button" onclick="setFilter('ALL')" class="px-2.5 py-1 rounded bg-indigo-600 text-white">全部</button>
+          <button type="button" onclick="setFilter('BUY')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">買進 Buy</button>
+          <button type="button" onclick="setFilter('HOLD')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">持有 Hold</button>
+          <button type="button" onclick="setFilter('WATCH')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">觀望 Watch</button>
+          <button type="button" onclick="setFilter('DIP')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">抄底觀察 Dip</button>
+          <button type="button" onclick="setFilter('AVOID')" class="px-2.5 py-1 rounded bg-slate-800 text-slate-300">避開 Avoid</button>
         </div>
       </div>
       <div class="overflow-x-auto">
@@ -154,7 +152,6 @@
         </div>
       </div>
 
-      <!-- 自動模擬成交紀錄（支援選日期篩選 + 摺疊模式） -->
       <div class="card p-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="flex items-center gap-2">
@@ -165,7 +162,7 @@
             <select id="tradeDateFilter" onchange="renderTrades()" class="px-2 py-1 text-xs bg-slate-900 border border-slate-700 rounded text-slate-200">
               <option value="ALL">全部日期</option>
             </select>
-            <button id="toggleTradesBtn" onclick="toggleTrades()" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 rounded">展開明細 ▼</button>
+            <button id="toggleTradesBtn" type="button" onclick="toggleTrades()" class="px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 text-indigo-400 border border-slate-700 rounded">展開明細 ▼</button>
           </div>
         </div>
         <div id="tradesCollapseBox" class="hidden mt-3 overflow-x-auto max-h-72 overflow-y-auto border-t border-slate-800 pt-2">
@@ -187,12 +184,8 @@
   </div>
 
   <script>
-    /*DATA_START*/window.EMBEDDED_DATA = {"lastUpdated": "2026-12-09", "cash": 121.22, "navHistory": [{"date": "2026-12-08", "nav": 100000.0}, {"date": "2026-12-09", "nav": 100529.51}], "watchlist": [{"ticker": "LLY", "price": 1424.1, "ma20": 1403.74, "ma50": 1319.97, "rsi": 51.7, "status": "HOLD", "reason": "[AI] 均線多頭排列穩健，惟權重近上限續抱"}, {"ticker": "COST", "price": 1085.86, "ma20": 1093.64, "ma50": 1027.86, "rsi": 39.8, "status": "HOLD", "reason": "[AI] 微幅跌破月線但季線有撐，暫時續抱"}, {"ticker": "AMZN", "price": 259.43, "ma20": 258.83, "ma50": 256.18, "rsi": 50.9, "status": "HOLD", "reason": "[AI] 站穩雙均線動能溫和，倉位已近上限"}, {"ticker": "META", "price": 660.62, "ma20": 623.17, "ma50": 659.84, "rsi": 57.6, "status": "HOLD", "reason": "[AI] 突破季線轉強且RSI健康，建議續抱"}, {"ticker": "PLTR", "price": 184.42, "ma20": 167.7, "ma50": 181.6, "rsi": 65.5, "status": "HOLD", "reason": "[AI] 強勢上漲觸及20%上限，維持現倉"}, {"ticker": "CRWD", "price": 257.23, "ma20": 232.13, "ma50": 244.52, "rsi": 61.6, "status": "HOLD", "reason": "[AI] 站穩季線趨勢轉強，受限現金暫續抱"}, {"ticker": "NVDA", "price": 129.86, "ma20": 151.85, "ma50": 190.85, "rsi": 39.3, "status": "AVOID", "reason": "[AI] 均線空頭排列且動能疲弱，嚴格避開"}, {"ticker": "AVGO", "price": 312.04, "ma20": 329.33, "ma50": 335.8, "rsi": 41.1, "status": "AVOID", "reason": "[AI] 股價落於雙均線下方，走勢偏弱避開"}, {"ticker": "ANET", "price": 193.62, "ma20": 187.48, "ma50": 189.01, "rsi": 53.2, "status": "WATCH", "reason": "[AI] 剛站回季線之上且動能轉穩，先觀察"}, {"ticker": "VST", "price": 131.05, "ma20": 128.14, "ma50": 138.15, "rsi": 50.9, "status": "WATCH", "reason": "[AI] 反彈站回月線但季線反壓，等待突破"}], "positions": [{"ticker": "LLY", "shares": 14, "avgCost": 1428.54, "currentPrice": 1424.1, "highestPrice": 1428.54}, {"ticker": "COST", "shares": 18, "avgCost": 1096.73, "currentPrice": 1085.86, "highestPrice": 1096.73}, {"ticker": "AMZN", "shares": 77, "avgCost": 259.43, "currentPrice": 259.43, "highestPrice": 259.43}, {"ticker": "META", "shares": 30, "avgCost": 660.62, "currentPrice": 660.62, "highestPrice": 660.62}, {"ticker": "PLTR", "shares": 109, "avgCost": 184.42, "currentPrice": 184.42, "highestPrice": 184.42}, {"ticker": "CRWD", "shares": 4, "avgCost": 257.23, "currentPrice": 257.23, "highestPrice": 257.23}], "trades": [{"date": "2026-12-09", "action": "BUY", "ticker": "CRWD", "shares": 4, "price": 257.23, "pnl": 0.0, "note": "[AI] 突破雙均線且RSI轉強，可分批布局"}, {"date": "2026-12-09", "action": "BUY", "ticker": "PLTR", "shares": 109, "price": 184.42, "pnl": 0.0, "note": "[AI] 強勢突破季線且動能佳，建議分批買進"}, {"date": "2026-12-09", "action": "SELL", "ticker": "BAC", "shares": 429, "price": 46.54, "pnl": 0.0, "note": "[AI] 均線空頭排列，趨勢轉空建議汰弱留強"}, {"date": "2026-12-09", "action": "BUY", "ticker": "META", "shares": 30, "price": 660.62, "pnl": 0.0, "note": "[AI] 突破季線且動能穩健，建議買進"}, {"date": "2026-12-09", "action": "SELL", "ticker": "MSFT", "shares": 43, "price": 476.88, "pnl": 787.33, "note": "[AI] 跌破雙均線趨勢轉空，獲利了結"}, {"date": "2026-12-09", "action": "BUY", "ticker": "AMZN", "shares": 77, "price": 259.43, "pnl": 0.0, "note": "[AI] 均線多頭排列且RSI適中，配置買進"}, {"date": "2026-12-08", "action": "BUY", "ticker": "COST", "shares": 18, "price": 1096.73, "pnl": 0.0, "note": "[AI] 多頭格局回測月線有撐，結構健康可布局"}, {"date": "2026-12-08", "action": "BUY", "ticker": "LLY", "shares": 14, "price": 1428.54, "pnl": 0.0, "note": "[AI] 多頭排列且站穩雙均線，RSI適中建議買進"}, {"date": "2026-12-08", "action": "BUY", "ticker": "BAC", "shares": 429, "price": 46.54, "pnl": 0.0, "note": "[AI] RSI(27.2)進入超賣區，具備短線技術性反彈契機。"}, {"date": "2026-12-08", "action": "BUY", "ticker": "MSFT", "shares": 43, "price": 458.57, "pnl": 0.0, "note": "[AI] RSI(23.4)嚴重超賣，均線下行空間有限，分批進場。"}], "weeklyReview": {"weekLabel": "AI自主選股覆盤", "summary": "總資產約10.05萬美元，現金僅121.22美元接近滿倉。核心持倉皆守穩季線之上且避開轉弱的半導體標的，整體風險可控，維持現有配置並持續觀察ANET與VST突破機會。", "goodDecisions": ["成功避開均線呈空頭排列的NVDA與AVGO，未在下跌趨勢中盲目接刀。", "核心持股LLY、AMZN、META與PLTR均維持在季線之上，順勢鎖定波段漲幅。"], "badDecisions": ["帳上現金水位過低（僅約0.12%），導致無法在CRWD轉強或ANET突破時進行加碼布局。", "前五大持股權重皆逼近19.5%至20%上限，投資組合集中度偏高且缺乏再平衡彈性。"], "improvements": ["後續若PLTR或AMZN突破20%單一標的上限，應適度減碼獲利了結以釋出5%至10%現金緩衝。", "將部分資金輪動至倉位僅1%的CRWD或觀察名單中站穩季線的ANET，優化風險報酬比。"]}};/*DATA_END*/
-    var appData = null;
-    var currentFilter = 'ALL';
-    var chartInstance = null;
-    var tradesExpanded = false;
-
+    /*DATA_START*/window.EMBEDDED_DATA = {};/*DATA_END*/
+    var appData = null, currentFilter = 'ALL', chartInstance = null, tradesExpanded = false;
     var badgeMap = {
       BUY: '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold">買進 BUY</span>',
       HOLD: '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 font-semibold">持有 HOLD</span>',
@@ -201,28 +194,40 @@
       AVOID: '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-semibold">避開 AVOID</span>'
     };
 
-    function handleLogin(e) {
-      e.preventDefault();
+    function saveToken(t) {
+      try { localStorage.setItem('SIM_AUTH_TOKEN', t); } catch (e) {}
+      try { sessionStorage.setItem('SIM_AUTH_TOKEN', t); } catch (e) {}
+    }
+    function getToken() {
+      try { return localStorage.getItem('SIM_AUTH_TOKEN') || sessionStorage.getItem('SIM_AUTH_TOKEN'); } catch (e) { return null; }
+    }
+    function handleLogout() {
+      try { localStorage.removeItem('SIM_AUTH_TOKEN'); sessionStorage.removeItem('SIM_AUTH_TOKEN'); } catch (e) {}
+      location.reload();
+    }
+
+    function handleLogin() {
       var u = document.getElementById('loginUser').value.trim();
       var p = document.getElementById('loginPass').value;
       var btn = document.getElementById('loginBtn');
       var err = document.getElementById('loginErr');
-      btn.disabled = true;
-      btn.textContent = '驗證中...';
-      err.classList.add('hidden');
+      if (!u || !p) { err.textContent = '請輸入帳號與密碼'; err.classList.remove('hidden'); return; }
+      btn.disabled = true; btn.textContent = '驗證中...'; err.classList.add('hidden');
 
       fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, password: p })
       })
-      .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, data: d }; }); })
+      .then(function(res) { return res.text().then(function(txt) { return { status: res.status, txt: txt }; }); })
       .then(function(r) {
-        if (r.ok && r.data.ok) {
-          localStorage.setItem('SIM_AUTH_TOKEN', r.data.token);
+        var d = {};
+        try { d = JSON.parse(r.txt); } catch (e) { throw new Error('後端 API 尚未部署完成 (HTTP ' + r.status + ')'); }
+        if (r.status === 200 && d.ok) {
+          saveToken(d.token);
           checkAuth();
         } else {
-          throw new Error(r.data.message || '帳號或密碼錯誤');
+          throw new Error(d.message || '帳號或密碼錯誤');
         }
       })
       .catch(function(ex) {
@@ -230,19 +235,12 @@
         err.classList.remove('hidden');
       })
       .finally(function() {
-        btn.disabled = false;
-        btn.textContent = '登入戰情室';
+        btn.disabled = false; btn.textContent = '登入戰情室';
       });
     }
 
-    function handleLogout() {
-      localStorage.removeItem('SIM_AUTH_TOKEN');
-      location.reload();
-    }
-
     function checkAuth() {
-      var token = localStorage.getItem('SIM_AUTH_TOKEN');
-      if (token) {
+      if (getToken()) {
         document.getElementById('loginGate').classList.add('hidden');
         document.getElementById('appMain').classList.remove('hidden');
         initData();
@@ -252,105 +250,49 @@
       }
     }
 
-    function fmtMoney(n) {
-      return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function setFilter(f) {
-      currentFilter = f;
-      renderWatchlist();
-    }
-
+    function fmtMoney(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function setFilter(f) { currentFilter = f; renderWatchlist(); }
     function toggleTrades() {
       tradesExpanded = !tradesExpanded;
-      var box = document.getElementById('tradesCollapseBox');
-      var btn = document.getElementById('toggleTradesBtn');
-      if (tradesExpanded) {
-        box.classList.remove('hidden');
-        btn.textContent = '收起明細 ▲';
-      } else {
-        box.classList.add('hidden');
-        btn.textContent = '展開明細 ▼';
-      }
+      document.getElementById('tradesCollapseBox').classList.toggle('hidden', !tradesExpanded);
+      document.getElementById('toggleTradesBtn').textContent = tradesExpanded ? '收起明細 ▲' : '展開明細 ▼';
     }
 
     function renderTrades() {
-      var trBody = document.getElementById('tradesBody');
-      var selDate = document.getElementById('tradeDateFilter').value;
-      var allTrades = (appData && appData.trades) ? appData.trades : [];
-      var filtered = selDate === 'ALL' ? allTrades : allTrades.filter(function(t) { return t.date === selDate; });
-      document.getElementById('tradesCountBadge').textContent = filtered.length + ' 筆';
-
-      if (filtered.length === 0) {
-        trBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-500">該日期無成交紀錄</td></tr>';
-        return;
-      }
-      trBody.innerHTML = filtered.map(function(t) {
-        var actBadge = t.action === 'BUY'
-          ? '<span class="text-emerald-400 font-semibold">買進</span>'
-          : '<span class="text-amber-400 font-semibold">賣出</span>';
-        var pnlText = t.action === 'SELL'
-          ? '<span class="' + (t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (t.pnl >= 0 ? '+' : '') + fmtMoney(t.pnl) + '</span>'
-          : '<span class="text-slate-500">-</span>';
-        return '<tr>' +
-          '<td class="py-2 px-2 text-slate-400">' + t.date + '</td>' +
-          '<td class="py-2 px-2">' + actBadge + '</td>' +
-          '<td class="py-2 px-2 font-bold text-white">' + t.ticker + '</td>' +
-          '<td class="py-2 px-2 font-mono">' + t.shares + '股 @ $' + Number(t.price).toFixed(2) + '</td>' +
-          '<td class="py-2 px-2 font-mono">' + pnlText + '</td>' +
-        '</tr>';
-      }).join('');
+      var sel = document.getElementById('tradeDateFilter').value;
+      var all = (appData && appData.trades) ? appData.trades : [];
+      var list = sel === 'ALL' ? all : all.filter(function(t) { return t.date === sel; });
+      document.getElementById('tradesCountBadge').textContent = list.length + ' 筆';
+      document.getElementById('tradesBody').innerHTML = list.length ? list.map(function(t) {
+        var act = t.action === 'BUY' ? '<span class="text-emerald-400 font-semibold">買進</span>' : '<span class="text-amber-400 font-semibold">賣出</span>';
+        var pnl = t.action === 'SELL' ? '<span class="' + (t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (t.pnl >= 0 ? '+' : '') + fmtMoney(t.pnl) + '</span>' : '<span class="text-slate-500">-</span>';
+        return '<tr><td class="py-2 px-2 text-slate-400">' + t.date + '</td><td class="py-2 px-2">' + act + '</td><td class="py-2 px-2 font-bold text-white">' + t.ticker + '</td><td class="py-2 px-2 font-mono">' + t.shares + '股 @ $' + Number(t.price).toFixed(2) + '</td><td class="py-2 px-2 font-mono">' + pnl + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="py-4 text-center text-slate-500">該日期無成交紀錄</td></tr>';
     }
 
     function renderWatchlist() {
       var tbody = document.getElementById('watchlistBody');
-      if (!appData || !appData.watchlist || appData.watchlist.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-500">尚無掃描數據</td></tr>';
-        return;
-      }
+      if (!appData || !appData.watchlist || !appData.watchlist.length) { tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-500">尚無掃描數據</td></tr>'; return; }
       var list = currentFilter === 'ALL' ? appData.watchlist : appData.watchlist.filter(function(i) { return i.status === currentFilter; });
       tbody.innerHTML = list.map(function(i) {
-        return '<tr class="hover:bg-slate-800/40">' +
-          '<td class="py-2.5 px-2 font-bold text-white">' + i.ticker + '</td>' +
-          '<td class="py-2.5 px-2">' + (badgeMap[i.status] || i.status) + '</td>' +
-          '<td class="py-2.5 px-2 font-mono">$' + Number(i.price).toFixed(2) + '</td>' +
-          '<td class="py-2.5 px-2 font-mono text-slate-400">' + Number(i.ma20).toFixed(1) + ' / ' + Number(i.ma50).toFixed(1) + '</td>' +
-          '<td class="py-2.5 px-2 font-mono">' + i.rsi + '</td>' +
-          '<td class="py-2.5 px-2 text-slate-300">' + i.reason + '</td>' +
-        '</tr>';
+        return '<tr class="hover:bg-slate-800/40"><td class="py-2.5 px-2 font-bold text-white">' + i.ticker + '</td><td class="py-2.5 px-2">' + (badgeMap[i.status] || i.status) + '</td><td class="py-2.5 px-2 font-mono">$' + Number(i.price).toFixed(2) + '</td><td class="py-2.5 px-2 font-mono text-slate-400">' + Number(i.ma20).toFixed(1) + ' / ' + Number(i.ma50).toFixed(1) + '</td><td class="py-2.5 px-2 font-mono">' + i.rsi + '</td><td class="py-2.5 px-2 text-slate-300">' + i.reason + '</td></tr>';
       }).join('');
     }
 
     function renderAll(data) {
       appData = data;
-      var statusEl = document.getElementById('lastUpdated');
-      statusEl.textContent = '最後結算：' + (data.lastUpdated || '-');
-      statusEl.className = 'text-xs text-emerald-400 font-semibold';
-
-      var stockVal = 0, costVal = 0;
-      var positions = data.positions || [];
-      for (var pIdx = 0; pIdx < positions.length; pIdx++) {
-        stockVal += positions[pIdx].shares * positions[pIdx].currentPrice;
-        costVal += positions[pIdx].shares * positions[pIdx].avgCost;
-      }
-      var cash = Number(data.cash || 0);
-      var nav = cash + stockVal;
-      var retPct = ((nav - 100000) / 100000) * 100;
-      var unrealized = stockVal - costVal;
-
+      var st = document.getElementById('lastUpdated');
+      st.textContent = '最後結算：' + (data.lastUpdated || '-'); st.className = 'text-xs text-emerald-400 font-semibold';
+      var pos = data.positions || [], sVal = 0, cVal = 0;
+      for (var i = 0; i < pos.length; i++) { sVal += pos[i].shares * pos[i].currentPrice; cVal += pos[i].shares * pos[i].avgCost; }
+      var cash = Number(data.cash || 0), nav = cash + sVal, ret = ((nav - 100000) / 100000) * 100, un = sVal - cVal;
       document.getElementById('kpiNav').textContent = fmtMoney(nav);
-      var retEl = document.getElementById('kpiReturn');
-      retEl.textContent = (retPct >= 0 ? '+' : '') + retPct.toFixed(2) + '% 累計報酬';
-      retEl.className = 'text-xs font-semibold mt-1 ' + (retPct >= 0 ? 'text-emerald-400' : 'text-rose-400');
-
+      var rEl = document.getElementById('kpiReturn'); rEl.textContent = (ret >= 0 ? '+' : '') + ret.toFixed(2) + '% 累計報酬'; rEl.className = 'text-xs font-semibold mt-1 ' + (ret >= 0 ? 'text-emerald-400' : 'text-rose-400');
       document.getElementById('kpiCash').textContent = fmtMoney(cash);
       document.getElementById('kpiCashPct').textContent = (nav > 0 ? ((cash / nav) * 100).toFixed(1) : '100.0') + '% 現金水位';
-      document.getElementById('kpiStockVal').textContent = fmtMoney(stockVal);
-      document.getElementById('kpiPosCount').textContent = '持有 ' + positions.length + ' 檔標的';
-
-      var unEl = document.getElementById('kpiUnrealized');
-      unEl.textContent = (unrealized >= 0 ? '+' : '') + fmtMoney(unrealized);
-      unEl.className = 'text-xl md:text-2xl font-bold mt-1 ' + (unrealized >= 0 ? 'text-emerald-400' : 'text-rose-400');
+      document.getElementById('kpiStockVal').textContent = fmtMoney(sVal);
+      document.getElementById('kpiPosCount').textContent = '持有 ' + pos.length + ' 檔標的';
+      var uEl = document.getElementById('kpiUnrealized'); uEl.textContent = (un >= 0 ? '+' : '') + fmtMoney(un); uEl.className = 'text-xl md:text-2xl font-bold mt-1 ' + (un >= 0 ? 'text-emerald-400' : 'text-rose-400');
 
       var rev = data.weeklyReview || {};
       document.getElementById('reviewWeek').textContent = rev.weekLabel || '';
@@ -359,32 +301,15 @@
       document.getElementById('reviewBad').innerHTML = (rev.badDecisions || []).map(function(x) { return '<li>' + x + '</li>'; }).join('');
       document.getElementById('reviewImprove').innerHTML = (rev.improvements || []).map(function(x) { return '<li>' + x + '</li>'; }).join('');
 
-      var posBody = document.getElementById('positionsBody');
-      if (positions.length === 0) {
-        posBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-500">目前空倉觀望中</td></tr>';
-      } else {
-        posBody.innerHTML = positions.map(function(p) {
-          var pnl = (p.currentPrice - p.avgCost) * p.shares;
-          var pct = ((p.currentPrice - p.avgCost) / p.avgCost) * 100;
-          var cls = pnl >= 0 ? 'text-emerald-400' : 'text-rose-400';
-          return '<tr>' +
-            '<td class="py-2 px-2 font-bold text-white">' + p.ticker + '</td>' +
-            '<td class="py-2 px-2 font-mono">' + p.shares + '</td>' +
-            '<td class="py-2 px-2 font-mono">$' + Number(p.avgCost).toFixed(2) + '</td>' +
-            '<td class="py-2 px-2 font-mono">$' + Number(p.currentPrice).toFixed(2) + '</td>' +
-            '<td class="py-2 px-2 font-mono ' + cls + '">' + (pnl >= 0 ? '+' : '') + fmtMoney(pnl) + ' (' + pct.toFixed(1) + '%)</td>' +
-          '</tr>';
-        }).join('');
-      }
+      document.getElementById('positionsBody').innerHTML = pos.length ? pos.map(function(p) {
+        var pnl = (p.currentPrice - p.avgCost) * p.shares, pct = ((p.currentPrice - p.avgCost) / p.avgCost) * 100;
+        return '<tr><td class="py-2 px-2 font-bold text-white">' + p.ticker + '</td><td class="py-2 px-2 font-mono">' + p.shares + '</td><td class="py-2 px-2 font-mono">$' + Number(p.avgCost).toFixed(2) + '</td><td class="py-2 px-2 font-mono">$' + Number(p.currentPrice).toFixed(2) + '</td><td class="py-2 px-2 font-mono ' + (pnl >= 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (pnl >= 0 ? '+' : '') + fmtMoney(pnl) + ' (' + pct.toFixed(1) + '%)</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="py-4 text-center text-slate-500">目前空倉觀望中</td></tr>';
 
-      var dateSel = document.getElementById('tradeDateFilter');
       var dates = [];
       (data.trades || []).forEach(function(t) { if (dates.indexOf(t.date) === -1) dates.push(t.date); });
-      dateSel.innerHTML = '<option value="ALL">全部日期 (' + (data.trades || []).length + ')</option>' +
-        dates.map(function(d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
-
-      renderTrades();
-      renderWatchlist();
+      document.getElementById('tradeDateFilter').innerHTML = '<option value="ALL">全部日期 (' + (data.trades || []).length + ')</option>' + dates.map(function(d) { return '<option value="' + d + '">' + d + '</option>'; }).join('');
+      renderTrades(); renderWatchlist();
 
       if (typeof Chart !== 'undefined') {
         var ctx = document.getElementById('navChart').getContext('2d');
@@ -392,59 +317,30 @@
         var hist = data.navHistory || [];
         chartInstance = new Chart(ctx, {
           type: 'line',
-          data: {
-            labels: hist.map(function(h) { return h.date; }),
-            datasets: [{
-              label: '帳戶總淨值 ($)',
-              data: hist.map(function(h) { return h.nav; }),
-              borderColor: '#10b981',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
-              fill: true,
-              tension: 0.3
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
-              y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } }
-            }
-          }
+          data: { labels: hist.map(function(h) { return h.date; }), datasets: [{ label: '帳戶總淨值 ($)', data: hist.map(function(h) { return h.nav; }), borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.3 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } } } }
         });
       }
     }
 
     function liveRefresh() {
-      var btn = document.getElementById('refreshBtn');
-      var statusEl = document.getElementById('lastUpdated');
-      if (btn) { btn.disabled = true; btn.textContent = 'AI即時抓價分析中...'; }
-      statusEl.textContent = '正在連線美股報價與 Gemini AI...';
-      statusEl.className = 'text-xs text-amber-400 font-semibold';
-
-      fetch('/api/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentData: appData || window.EMBEDDED_DATA || {} })
-      })
-      .then(function(res) { return res.json(); })
-      .then(function(newData) {
-        if (newData.error) throw new Error(newData.error);
-        localStorage.setItem('SIM_BOT_CACHE', JSON.stringify(newData));
-        renderAll(newData);
-      })
-      .catch(function(e) {
-        statusEl.textContent = '即時更新失敗: ' + e.message;
-        statusEl.className = 'text-xs text-rose-400 font-semibold';
-      })
-      .finally(function() {
-        if (btn) { btn.disabled = false; btn.textContent = '即時更新行情與AI'; }
-      });
+      var btn = document.getElementById('refreshBtn'), st = document.getElementById('lastUpdated');
+      if (btn) { btn.disabled = true; btn.textContent = 'AI即時分析中...'; }
+      st.textContent = '正在連線美股報價與 Gemini AI...'; st.className = 'text-xs text-amber-400 font-semibold';
+      fetch('/api/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentData: appData || window.EMBEDDED_DATA || {} }) })
+        .then(function(res) { return res.json(); })
+        .then(function(d) { if (d.error) throw new Error(d.error); try { localStorage.setItem('SIM_BOT_CACHE', JSON.stringify(d)); } catch (e) {} renderAll(d); })
+        .catch(function(e) { st.textContent = '即時更新失敗: ' + e.message; st.className = 'text-xs text-rose-400 font-semibold'; })
+        .finally(function() { if (btn) { btn.disabled = false; btn.textContent = '即時更新行情與AI'; } });
     }
 
     function initData() {
-      var cached = localStorage.getItem('SIM_BOT_CACHE');
-      if (cached) {
-        try {
-          renderAll(JSON.parse(cached));
+      var c = null; try { c = localStorage.getItem('SIM_BOT_CACHE'); } catch (e) {}
+      if (c) { try { renderAll(JSON.parse(c)); setTimeout(liveRefresh, 800); return; } catch (e) {} }
+      if (window.EMBEDDED_DATA && window.EMBEDDED_DATA.lastUpdated) { renderAll(window.EMBEDDED_DATA); setTimeout(liveRefresh, 800); return; }
+      fetch('./data.json?t=' + Date.now()).then(function(r) { return r.arrayBuffer(); }).then(function(b) { renderAll(JSON.parse(new TextDecoder('utf-8').decode(b))); setTimeout(liveRefresh, 800); }).catch(function() { liveRefresh(); });
+    }
+    checkAuth();
+  </script>
+</body>
+</html>
