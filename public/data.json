@@ -4,17 +4,20 @@
   "navHistory": [
     {
       "date": "2026-12-08",
-      "nav": 100000.0
+      "nav": 100000.0,
+      "spyNav": 100000.0
     },
     {
       "date": "2026-12-09",
-      "nav": 100529.51
+      "nav": 100529.51,
+      "spyNav": 100446.52
     }
   ],
   "watchlist": [
     {
       "ticker": "LLY",
       "price": 1424.1,
+      "prevPrice": 1428.54,
       "ma5": 1415.64,
       "ma20": 1403.74,
       "ma50": 1319.97,
@@ -29,6 +32,7 @@
     {
       "ticker": "COST",
       "price": 1085.86,
+      "prevPrice": 1096.73,
       "ma5": 1094.64,
       "ma20": 1093.64,
       "ma50": 1027.86,
@@ -43,6 +47,7 @@
     {
       "ticker": "AMZN",
       "price": 259.43,
+      "prevPrice": 255.26,
       "ma5": 258.09,
       "ma20": 258.83,
       "ma50": 256.18,
@@ -57,6 +62,7 @@
     {
       "ticker": "META",
       "price": 660.62,
+      "prevPrice": 650.6,
       "ma5": 642.15,
       "ma20": 623.63,
       "ma50": 658.54,
@@ -71,6 +77,7 @@
     {
       "ticker": "PLTR",
       "price": 184.42,
+      "prevPrice": 177.56,
       "ma5": 181.1,
       "ma20": 168.12,
       "ma50": 181.4,
@@ -85,6 +92,7 @@
     {
       "ticker": "CRWD",
       "price": 257.23,
+      "prevPrice": 245.47,
       "ma5": 256.18,
       "ma20": 232.97,
       "ma50": 244.24,
@@ -99,6 +107,7 @@
     {
       "ticker": "NVDA",
       "price": 129.86,
+      "prevPrice": 130.87,
       "ma5": 140.37,
       "ma20": 151.85,
       "ma50": 190.85,
@@ -108,11 +117,12 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 量能過低，持續觀察結構築底表現"
+      "reason": "[犀牛策略] 縮量震盪，觀察右側轉強訊號"
     },
     {
       "ticker": "AAPL",
       "price": 354.05,
+      "prevPrice": 349.46,
       "ma5": 349.44,
       "ma20": 351.69,
       "ma50": 345.18,
@@ -127,6 +137,7 @@
     {
       "ticker": "GOOGL",
       "price": 284.55,
+      "prevPrice": 287.75,
       "ma5": 288.21,
       "ma20": 285.25,
       "ma50": 309.07,
@@ -141,6 +152,7 @@
     {
       "ticker": "AVGO",
       "price": 312.04,
+      "prevPrice": 310.22,
       "ma5": 324.78,
       "ma20": 329.33,
       "ma50": 335.8,
@@ -150,7 +162,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "[犀牛策略] 均線空頭排列，暫不列入買進名單"
+      "reason": "[犀牛策略] 均線空頭排列，暫不參與"
     }
   ],
   "positions": [
@@ -291,18 +303,19 @@
   ],
   "weeklyReview": {
     "weekLabel": "犀牛哥決策推演",
-    "summary": "市場震盪防禦格局，資金傾向高抗震巨頭，持倉維持強勢右側架構，避開失效個股。",
+    "summary": "市場處於防禦環境，持倉標的皆為右側優質股，維持防禦陣型等待盤勢轉強。",
     "goodDecisions": [
-      "堅守右側止跌確認標準，避免左側接刀",
-      "嚴格執行防禦型資產配置"
+      "嚴格執行防禦策略，持倉皆維持在關鍵均線之上",
+      "對於破位股GOOGL及時列入AVOID，防範風險"
     ],
     "badDecisions": [
-      "市場整體量能低迷，買入機會有限"
+      "部分個股成交量能稍顯不足，需持續觀察動能持續性"
     ],
     "improvements": [
-      "持續強化防禦板塊的倉位紀律與結構監控"
+      "加強對量比（volRatio）的敏感度，嚴禁在無量情況下增加倉位"
     ]
   },
   "macroBullish": false,
-  "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）"
+  "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）",
+  "spyBasePrice": 721.14
 }
