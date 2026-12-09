@@ -22,8 +22,9 @@
       "volRatio": 0.82,
       "rightSideBottom": false,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "HOLD",
-      "reason": "量比0.82x，觀察關鍵位"
+      "reason": "[犀牛策略] 站穩20MA上方，結構完好續抱"
     },
     {
       "ticker": "COST",
@@ -35,8 +36,9 @@
       "volRatio": 0.63,
       "rightSideBottom": false,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "HOLD",
-      "reason": "量比0.63x，觀察關鍵位"
+      "reason": "[犀牛策略] 回測50MA支撐，縮量暫觀望續抱"
     },
     {
       "ticker": "AMZN",
@@ -48,8 +50,9 @@
       "volRatio": 0.7,
       "rightSideBottom": true,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "HOLD",
-      "reason": "右側站穩5MA不破前低"
+      "reason": "[犀牛策略] 右側站穩5MA與20MA續抱"
     },
     {
       "ticker": "META",
@@ -61,8 +64,9 @@
       "volRatio": 1.13,
       "rightSideBottom": true,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "HOLD",
-      "reason": "右側站穩5MA不破前低"
+      "reason": "[犀牛策略] 放量站穩所有均線，右側強勢續抱"
     },
     {
       "ticker": "PLTR",
@@ -74,8 +78,9 @@
       "volRatio": 0.82,
       "rightSideBottom": true,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "HOLD",
-      "reason": "右側站穩5MA不破前低"
+      "reason": "[犀牛策略] 右側止跌站穩均線，結構強勢續抱"
     },
     {
       "ticker": "CRWD",
@@ -87,8 +92,9 @@
       "volRatio": 1.05,
       "rightSideBottom": true,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "HOLD",
-      "reason": "右側站穩5MA不破前低"
+      "reason": "[犀牛策略] 右側放量站穩均線，抱團續抱觀察"
     },
     {
       "ticker": "NVDA",
@@ -100,21 +106,9 @@
       "volRatio": 0.59,
       "rightSideBottom": false,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "WATCH",
-      "reason": "量比0.59x，觀察關鍵位"
-    },
-    {
-      "ticker": "AVGO",
-      "price": 312.04,
-      "ma5": 324.78,
-      "ma20": 329.33,
-      "ma50": 335.8,
-      "rsi": 41.1,
-      "volRatio": 0.79,
-      "rightSideBottom": false,
-      "structureBroken": false,
-      "status": "WATCH",
-      "reason": "量比0.79x，觀察關鍵位"
+      "reason": "[犀牛策略] 低於均線縮量整理，嚴禁左側接刀"
     },
     {
       "ticker": "MSFT",
@@ -126,21 +120,37 @@
       "volRatio": 1.0,
       "rightSideBottom": true,
       "structureBroken": false,
+      "inCooldown": true,
       "status": "WATCH",
-      "reason": "右側站穩5MA不破前低"
+      "reason": "[犀牛策略] 賣出3日冷卻期禁買，暫列觀察"
     },
     {
-      "ticker": "UNH",
-      "price": 361.58,
-      "ma5": 360.91,
-      "ma20": 366.42,
-      "ma50": 383.65,
-      "rsi": 37.9,
-      "volRatio": 0.75,
+      "ticker": "GOOGL",
+      "price": 284.55,
+      "ma5": 288.21,
+      "ma20": 285.25,
+      "ma50": 309.07,
+      "rsi": 52.4,
+      "volRatio": 0.89,
+      "rightSideBottom": false,
+      "structureBroken": true,
+      "inCooldown": false,
+      "status": "AVOID",
+      "reason": "[犀牛策略] 關鍵支撐破位結構失效，嚴禁介入"
+    },
+    {
+      "ticker": "AAPL",
+      "price": 354.05,
+      "ma5": 349.44,
+      "ma20": 351.69,
+      "ma50": 345.18,
+      "rsi": 52.3,
+      "volRatio": 0.91,
       "rightSideBottom": true,
       "structureBroken": false,
+      "inCooldown": false,
       "status": "WATCH",
-      "reason": "右側站穩5MA不破前低"
+      "reason": "[犀牛策略] 右側站穩均線但現金不足，暫列觀察"
     }
   ],
   "positions": [
@@ -280,16 +290,22 @@
     }
   ],
   "weeklyReview": {
-    "weekLabel": "備援模式 (2026-12-09)",
-    "summary": "AI連線狀態: [gemini-4-neon] 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu",
+    "weekLabel": "犀牛哥決策推演",
+    "summary": "大盤SPY與QQQ處於均線下方縮量震盪防禦環境，現有六檔持倉結構皆未破位且多數呈右側止跌站穩態勢；因現金僅餘121.22美元且不強行左側接刀，今日維持持股續抱並嚴守冷卻期與防禦紀律。",
     "goodDecisions": [
-      "嚴守右側確認與結構破位風控"
+      "嚴格遵守3日冷卻期禁買MSFT，避免震盪洗盤風險",
+      "避開破位失效的GOOGL與均線空頭排列縮量的NVDA，杜絕左側接刀",
+      "保留META、PLTR、CRWD、AMZN等右側止跌且聚焦業績龍頭的強勢倉位"
     ],
     "badDecisions": [
-      "無"
+      "倉位幾近滿倉僅留121.22美元現金，在震盪防禦期缺乏機動補倉彈性",
+      "COST跌破5MA與20MA且量能萎縮，需密切留意50MA防守強度"
     ],
     "improvements": [
-      "等待模型負載恢復"
+      "震盪防禦環境下應預留適度現金水位，待大盤放量重返20MA再積極擴張倉位",
+      "緊盯COST於50MA及前低支撐表現，若後續出現structureBroken須果斷減碼換現"
     ]
-  }
+  },
+  "macroBullish": false,
+  "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）"
 }
