@@ -30,7 +30,7 @@ def fetch_metrics(tk):
     hist = tkr.history(period="6mo", interval="1d", auto_adjust=False)
     if hist is None or hist.empty or len(hist["Close"].dropna()) < 50:
         return None
-    c, l, v = hist["Close"].dropna(), hist["Low"].dropna(), hist["Volume"].dropna()
+    c, h, l, v = hist["Close"].dropna(), hist["High"].dropna(), hist["Low"].dropna(), hist["Volume"].dropna()
     lp = snum(getattr(tkr.fast_info, "last_price", 0.0))
     px = lp if lp > 0 else snum(c.iloc[-1])
     c.iloc[-1] = px
@@ -41,11 +41,22 @@ def fetch_metrics(tk):
     rsi = get_rsi(c)
     avg_v20 = snum(v.iloc[-21:-1].mean(), 0, 1.0) or 1.0
     vol_ratio = snum(snum(v.iloc[-1], 0, avg_v20) / avg_v20, 2, 1.0)
+
+    # 計算 14 日 ATR 與 ATR 波動率百分比
+    tr_list = []
+    for i in range(len(c) - 14, len(c)):
+        hi = max(snum(h.iloc[i]), px if i == len(c) - 1 else snum(h.iloc[i]))
+        lo = min(snum(l.iloc[i]), px if i == len(c) - 1 else snum(l.iloc[i]))
+        pc = snum(c.iloc[i - 1])
+        tr_list.append(max(hi - lo, abs(hi - pc), abs(lo - pc)))
+    atr14 = snum(sum(tr_list) / 14.0, 2, 0.0)
+    atr_pct = snum((atr14 / px) * 100.0, 2, 2.5) if px > 0 else 2.5
+
     if px <= 0 or ma20 <= 0 or ma50 <= 0:
         return None
     right_bottom = bool(px > ma5 and px > prev_px and cur_low >= prev_low * 0.995)
     struct_broken = bool((px < ma20 and ma5 < prev_ma5 and px < prev_low) or (px < ma50 and vol_ratio >= 1.1))
-    return {"ticker": tk, "price": px, "prevPrice": prev_px, "ma5": ma5, "ma20": ma20, "ma50": ma50, "rsi": rsi, "volRatio": vol_ratio, "rightSideBottom": right_bottom, "structureBroken": struct_broken}
+    return {"ticker": tk, "price": px, "prevPrice": prev_px, "ma5": ma5, "ma20": ma20, "ma50": ma50, "rsi": rsi, "atr14": atr14, "atrPct": atr_pct, "volRatio": vol_ratio, "rightSideBottom": right_bottom, "structureBroken": struct_broken}
 
 def call_ai(prompt):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -79,7 +90,7 @@ def main():
     held_list = [p["ticker"] for p in db.get("positions", [])]
     spy_m, qqq_m = fetch_metrics("SPY"), fetch_metrics("QQQ")
     macro_bull = bool(spy_m and qqq_m and spy_m["price"] > spy_m["ma20"] and qqq_m["price"] > qqq_m["ma20"])
-    macro_env = {"regime": "多頭進攻環境(單筆上限20%)" if macro_bull else "震盪防禦環境(單筆上限10%)", "SPY": spy_m, "QQQ": qqq_m}
+    macro_env = {"regime": "多頭進攻環境(基準上限20%・ATR動態調整)" if macro_bull else "震盪防禦環境(基準上限10%・ATR動態調整)", "SPY": spy_m, "QQQ": qqq_m}
 
     p1 = (
         f"你是精通「犀牛哥交易哲學：大盤結構定調、主敘事、資金輪動與關鍵位行為切換」的美股基金經理人。日期:{TODAY}，大盤:{json.dumps(macro_env, ensure_ascii=False)}，持倉:{held_list}，3日冷卻期禁買:{list(cooldown_set)}。"
@@ -111,7 +122,7 @@ def main():
             st = "WATCH"
         m["inCooldown"] = in_cd
         m["status"] = st
-        m["reason"] = "賣出後3日冷卻期防洗盤" if in_cd else ("關鍵支撐破位，結構失效" if m["structureBroken"] else ("右側站穩5MA不破前低" if m["rightSideBottom"] else f"量比{m['volRatio']}x，觀察關鍵位"))
+        m["reason"] = "賣出後3日冷卻期防洗盤" if in_cd else ("關鍵支撐破位，結構失效" if m["structureBroken"] else (f"右側站穩5MA不破前低(ATR {m['atrPct']}%)" if m["rightSideBottom"] else f"量比{m['volRatio']}x・波動{m['atrPct']}%"))
         wlist.append(m)
         qmap[tk] = m
 
@@ -161,19 +172,23 @@ def main():
         else:
             final_pos.append(p)
 
-    max_ratio = 0.20 if macro_bull else 0.10
+    # ATR 波動率動態倉位控制：單筆最大風險 = 總淨值 1.2%（以 2x ATR 為風險容忍度）
+    base_max_ratio = 0.20 if macro_bull else 0.10
     held = {p["ticker"] for p in final_pos}
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in final_pos), 2)
     for tk in buy_targets:
         if tk in qmap and tk not in held and tk not in sell_targets and not qmap[tk]["structureBroken"] and tk not in cooldown_set:
             px = qmap[tk]["price"]
-            bud = min(nav * max_ratio, cash)
+            atr_dec = (qmap[tk].get("atrPct", 2.5)) / 100.0
+            atr_cap = 0.012 / (2.0 * atr_dec)
+            dyn_ratio = max(0.05, min(base_max_ratio, atr_cap))
+            bud = min(nav * dyn_ratio, cash)
             sh = int(bud // px) if bud >= px * 2 else 0
             if sh > 0:
                 cash = round(cash - sh * px, 2)
                 final_pos.append({"ticker": tk, "shares": sh, "avgCost": px, "currentPrice": px, "highestPrice": px})
                 held.add(tk)
-                trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": qmap[tk]["reason"]})
+                trades.insert(0, {"date": TODAY, "action": "BUY", "ticker": tk, "shares": sh, "price": px, "pnl": 0.0, "note": f"{qmap[tk]['reason']} [ATR倉位{dyn_ratio*100:.1f}%]"})
 
     nav = round(cash + sum(p["shares"] * p["currentPrice"] for p in final_pos), 2)
     prev_hist = [h for h in db.get("navHistory", []) if h["date"] != TODAY]
@@ -184,8 +199,8 @@ def main():
 
     norm_prev = [{"date": h["date"], "nav": h["nav"], "spyNav": h.get("spyNav", 100000.0 if idx == 0 else spy_nav)} for idx, h in enumerate(prev_hist)]
     hist = norm_prev + [{"date": TODAY, "nav": nav, "spyNav": spy_nav}]
-    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_info}", "goodDecisions": ["嚴守右側確認與3日冷卻期風控"], "badDecisions": ["無"], "improvements": ["等待模型負載恢復"]}
-    db.update({"lastUpdated": TODAY, "macroBullish": macro_bull, "macroText": "🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）" if macro_bull else "🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）", "spyBasePrice": spy_base, "cash": cash, "watchlist": wlist, "positions": final_pos, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
+    rev = ai_out.get("weeklyReview") if (ai_out and ai_out.get("weeklyReview")) else {"weekLabel": f"備援模式 ({TODAY})", "summary": f"AI連線狀態: {ai_info}", "goodDecisions": ["嚴守右側確認、3日冷卻期與ATR動態倉位控制"], "badDecisions": ["無"], "improvements": ["等待模型負載恢復"]}
+    db.update({"lastUpdated": TODAY, "macroBullish": macro_bull, "macroText": "🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・ATR動態上限20%）" if macro_bull else "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）", "spyBasePrice": spy_base, "cash": cash, "watchlist": wlist, "positions": final_pos, "trades": trades[:50], "navHistory": hist[-90:], "weeklyReview": rev})
 
     open(DATA_FILE, "w", encoding="utf-8").write(json.dumps(db, ensure_ascii=False, indent=2, allow_nan=False))
     if os.path.exists(HTML_FILE):
