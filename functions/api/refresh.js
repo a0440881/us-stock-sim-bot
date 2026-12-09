@@ -1,5 +1,13 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ") || auth.length < 15) {
+    return new Response(JSON.stringify({ error: "請先登入會員帳號" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) {
     return new Response(JSON.stringify({ error: "未在 Cloudflare 設定 GEMINI_API_KEY" }), {
@@ -15,7 +23,6 @@ export async function onRequestPost(context) {
     const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
     const tickers = Array.from(new Set([...heldTickers, ...fallback])).slice(0, 10);
 
-    // 1. 直接從 Yahoo Finance 即時抓取最新美股報價與歷史收盤
     const quotes = [];
     for (const tk of tickers) {
       const url = `https://query1.finance.yahoo.com/v8/finance/chart/${tk}?range=3mo&interval=1d`;
@@ -33,7 +40,6 @@ export async function onRequestPost(context) {
       const ma20 = Number((closes.slice(-20).reduce((a, b) => a + b, 0) / 20).toFixed(2));
       const ma50 = Number((closes.slice(-50).reduce((a, b) => a + b, 0) / 50).toFixed(2));
 
-      // 計算 14 日 RSI
       let gains = 0, losses = 0;
       for (let i = closes.length - 14; i < closes.length; i++) {
         const diff = closes[i] - closes[i - 1];
@@ -52,13 +58,13 @@ export async function onRequestPost(context) {
       quotes.push({ ticker: tk, price: px, ma20, ma50, rsi, status, reason: `均線與RSI(${rsi})即時初篩` });
     }
 
-    // 2. 更新現有持倉現價與停損/移動停利檢查
     const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash || 100000);
     let trades = [...(currentData.trades || [])];
     const keptPositions = [];
 
+    // 第一層：硬性風控停損/移動停利賣出
     for (const p of (currentData.positions || [])) {
       const px = pmap[p.ticker] || p.currentPrice;
       const highest = Math.max(p.highestPrice || px, px);
@@ -75,15 +81,14 @@ export async function onRequestPost(context) {
           shares: p.shares,
           price: px,
           pnl: Number(((px - p.avgCost) * p.shares).toFixed(2)),
-          note: pnlPct <= -0.07 ? `硬停損(${(pnlPct * 100).toFixed(1)}%)` : `移動停利(回撤${(dd * 100).toFixed(1)}%)`
+          note: pnlPct <= -0.07 ? `硬停損賣出(${(pnlPct * 100).toFixed(1)}%)` : `移動停利賣出(回撤${(dd * 100).toFixed(1)}%)`
         });
       } else {
         keptPositions.push({ ...p, currentPrice: px, highestPrice: highest });
       }
     }
 
-    // 3. 呼叫 Gemini AI 進行分析與決策（輪詢 gemini-4-hydrogen 與 gemini-4-neon）
-    const prompt = `你是專業美股量化基金經理人。日期:${today}，現金:$${cash}，持倉:${JSON.stringify(keptPositions)}，行情:${JSON.stringify(quotes)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)，並生成weeklyReview。只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"weeklyReview":{"weekLabel":"AI即時刷新覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
+    const prompt = `你是專業美股量化基金經理人。日期:${today}，現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，行情:${JSON.stringify(quotes)}。規則:純美股現股嚴禁期權，單一標的上限20%，不買ETF。請全程用繁體中文給每檔status(BUY/HOLD/WATCH/DIP/AVOID)與理由reason(25字內)。若現有持倉趨勢轉空或建議獲利減碼，請務必將該代號放入sellTickers並將status設為AVOID。只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"AI自主選股覆盤","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
 
     let aiOut = null;
     for (const model of ["gemini-4-hydrogen", "gemini-4-neon"]) {
@@ -106,30 +111,52 @@ export async function onRequestPost(context) {
     }
 
     let buyTargets = [];
+    const sellSet = new Set();
     if (aiOut && Array.isArray(aiOut.watchlist)) {
       const amap = Object.fromEntries(aiOut.watchlist.map(x => [x.ticker, x]));
       for (const q of quotes) {
         if (amap[q.ticker]) {
           q.status = amap[q.ticker].status || q.status;
           q.reason = "[AI] " + (amap[q.ticker].reason || q.reason);
+          if (q.status === "AVOID") sellSet.add(q.ticker);
         }
       }
+      (aiOut.sellTickers || []).forEach(t => sellSet.add(t));
       buyTargets = (aiOut.buyTickers || []).filter(t => !["SPY", "QQQ"].includes(t));
     } else {
       buyTargets = quotes.filter(q => q.status === "BUY").map(q => q.ticker);
     }
 
-    // 4. 執行買進
-    const heldSet = new Set(keptPositions.map(p => p.ticker));
-    let nav = cash + keptPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
+    // 第二層：AI 判 AVOID / sellTickers 主動平倉賣出
+    const finalPositions = [];
+    for (const p of keptPositions) {
+      if (sellSet.has(p.ticker)) {
+        cash = Number((cash + p.shares * p.currentPrice).toFixed(2));
+        const rsn = quotes.find(q => q.ticker === p.ticker)?.reason || "[AI] 趨勢轉弱主動賣出";
+        trades.unshift({
+          date: today,
+          action: "SELL",
+          ticker: p.ticker,
+          shares: p.shares,
+          price: p.currentPrice,
+          pnl: Number(((p.currentPrice - p.avgCost) * p.shares).toFixed(2)),
+          note: rsn
+        });
+      } else {
+        finalPositions.push(p);
+      }
+    }
+
+    const heldSet = new Set(finalPositions.map(p => p.ticker));
+    let nav = cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
     for (const tk of buyTargets) {
-      if (pmap[tk] && !heldSet.has(tk)) {
+      if (pmap[tk] && !heldSet.has(tk) && !sellSet.has(tk)) {
         const px = pmap[tk];
         const bud = Math.min(nav * 0.20, cash);
         const sh = bud >= px * 2 ? Math.floor(bud / px) : 0;
         if (sh > 0) {
           cash = Number((cash - sh * px).toFixed(2));
-          keptPositions.push({ ticker: tk, shares: sh, avgCost: px, currentPrice: px, highestPrice: px });
+          finalPositions.push({ ticker: tk, shares: sh, avgCost: px, currentPrice: px, highestPrice: px });
           heldSet.add(tk);
           const rsn = quotes.find(q => q.ticker === tk)?.reason || "AI即時買進";
           trades.unshift({ date: today, action: "BUY", ticker: tk, shares: sh, price: px, pnl: 0, note: rsn });
@@ -137,7 +164,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    nav = Number((cash + keptPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0)).toFixed(2));
+    nav = Number((cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0)).toFixed(2));
     const navHistory = [...(currentData.navHistory || []).filter(h => h.date !== today), { date: today, nav }].slice(-90);
     const weeklyReview = aiOut?.weeklyReview || currentData.weeklyReview || {
       weekLabel: `即時行情更新 (${today})`,
@@ -147,19 +174,15 @@ export async function onRequestPost(context) {
       improvements: ["持續觀察趨勢訊號"]
     };
 
-    const updated = {
+    return new Response(JSON.stringify({
       lastUpdated: `${today} (即時同步)`,
       cash,
       watchlist: quotes,
-      positions: keptPositions,
+      positions: finalPositions,
       trades: trades.slice(0, 50),
       navHistory,
       weeklyReview
-    };
-
-    return new Response(JSON.stringify(updated), {
-      headers: { "Content-Type": "application/json" }
-    });
+    }), { headers: { "Content-Type": "application/json" } });
   } catch (err) {
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,
