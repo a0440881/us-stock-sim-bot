@@ -73,9 +73,7 @@ export async function onRequestPost(context) {
     const rs = losses === 0 ? 100 : gains / losses;
     const rsi = Number((100 - 100 / (1 + rs)).toFixed(1));
 
-    // 犀牛哥右側止跌形態確認：站回 5MA、當日收漲、且不破前一日低點
     const rightSideBottom = px > ma5 && px > prevPx && curLow >= prevLow * 0.995;
-    // 犀牛哥關鍵結構破位訊號：跌破 20MA 且 5MA 拐頭向下，或放量跌破 50MA
     const structureBroken = (px < ma20 && ma5 < prevMa5 && px < prevLow) || (px < ma50 && volRatio >= 1.1);
 
     return {
@@ -98,7 +96,7 @@ export async function onRequestPost(context) {
     const heldTickers = (currentData.positions || []).map(p => p.ticker);
     const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
 
-    // 【步驟 1：大盤結構定調（只監控不買入）】
+    // 1. 大盤環境定調（SPY / QQQ 僅作風控溫度計，嚴禁買入）
     const spyM = await fetchMetrics("SPY");
     const qqqM = await fetchMetrics("QQQ");
     const macroBullish = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
@@ -108,11 +106,10 @@ export async function onRequestPost(context) {
       QQQ: qqqM ? { price: qqqM.price, ma20: qqqM.ma20, ma50: qqqM.ma50, volRatio: qqqM.volRatio } : "無數據"
     };
 
-    // 【步驟 2：犀牛哥「主敘事 + 資金輪動」AI 選股】
-    const pickPrompt = `你是精通「犀牛哥（視野環球財經）交易哲學：大盤結構定調、市場主敘事、邊際資金輪動與關鍵位行為切換」的美股基金經理人。
+    // 2. 犀牛哥主敘事與資金輪動選股
+    const pickPrompt = `你是精通「犀牛哥交易哲學：大盤結構定調、市場主敘事、邊際資金輪動與關鍵位行為切換」的美股基金經理人。
 日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，目前持倉:${JSON.stringify(heldTickers)}。
-請從全美股自主篩選 9 檔符合當前華爾街核心主敘事（如 AI 算力資本開支、降息受惠、財報業績確定性強、龍頭資金抱團）且流動性極佳的純美股現股代號。
-鐵律：嚴禁期權、槓桿商品及任何 ETF（如 SPY/QQQ/IWM）。
+請從全美股自主篩選 9 檔符合當前華爾街核心主敘事且流動性極佳的純美股現股代號。嚴禁期權、槓桿商品及任何 ETF（如 SPY/QQQ/IWM）。
 只輸出JSON:{"narrative":"今日美股核心主敘事一句話","tickers":["NVDA","LLY","AVGO"]}`;
 
     const pickOut = await callGemini(pickPrompt);
@@ -124,7 +121,7 @@ export async function onRequestPost(context) {
       .filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t))
       .slice(0, 10);
 
-    // 【步驟 3：計算個股結構與行為切換點指標】
+    // 3. 計算個股結構與行為切換點指標
     const quotes = [];
     for (const tk of tickers) {
       const m = await fetchMetrics(tk);
@@ -150,7 +147,7 @@ export async function onRequestPost(context) {
       });
     }
 
-    // 【步驟 4：第一層硬風控兜底（-7% 硬停損 / +12% 回撤 5% 移動停利）】
+    // 4. 第一層硬風控兜底（-7% 硬停損 / +12% 回撤 5% 移動停利）
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash || 100000);
     let trades = [...(currentData.trades || [])];
@@ -179,7 +176,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 【步驟 5：第二層犀牛哥 AI 決策（買入右側確認 + 賣出結構失效）】
+    // 5. 第二層犀牛哥 AI 決策（右側買入 + 結構破位賣出）
     const decisionPrompt = `你是嚴格執行「犀牛哥決策體系」的美股量化操盤手。
 日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，核心主敘事:${mainNarrative}，可用現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，候選池結構數據:${JSON.stringify(quotes)}。
 犀牛哥選股、買入、賣出鐵律：
@@ -233,7 +230,7 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 執行犀牛哥右側買進（大盤多頭單筆上限 20%，大盤震盪防禦單筆上限 10%）
+    // 執行犀牛哥右側買進（多頭上限 20%，震盪防禦上限 10%）
     const maxPosRatio = macroBullish ? 0.20 : 0.10;
     const heldSet = new Set(finalPositions.map(p => p.ticker));
     let nav = cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
@@ -264,6 +261,10 @@ export async function onRequestPost(context) {
 
     return new Response(JSON.stringify({
       lastUpdated: `${today} (犀牛策略同步)`,
+      macroBullish,
+      macroText: macroBullish
+        ? `🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）`
+        : `🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）`,
       cash,
       watchlist: quotes,
       positions: finalPositions,
