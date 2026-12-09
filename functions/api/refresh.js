@@ -90,8 +90,20 @@ export async function onRequestPost(context) {
   };
 
   try {
-    const body = await request.json();
-    const currentData = body.currentData || {};
+    const body = await request.json().catch(() => ({}));
+    let currentData = body.currentData || {};
+
+    // 優先從 Cloudflare KV 讀取最新雲端帳本狀態，確保跨裝置基線一致
+    if (env.SIM_KV) {
+      const kvRaw = await env.SIM_KV.get("LATEST_STATE");
+      if (kvRaw) {
+        try {
+          const kvObj = JSON.parse(kvRaw);
+          if (kvObj && kvObj.lastUpdated) currentData = kvObj;
+        } catch (e) {}
+      }
+    }
+
     const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     const heldTickers = (currentData.positions || []).map(p => p.ticker);
     const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
@@ -149,7 +161,7 @@ export async function onRequestPost(context) {
 
     // 4. 第一層硬風控兜底（-7% 硬停損 / +12% 回撤 5% 移動停利）
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
-    let cash = Number(currentData.cash || 100000);
+    let cash = Number(currentData.cash !== undefined ? currentData.cash : 100000);
     let trades = [...(currentData.trades || [])];
     const keptPositions = [];
 
@@ -259,8 +271,8 @@ export async function onRequestPost(context) {
       improvements: ["持續追蹤主敘事資金輪動與成交量變化"]
     };
 
-    return new Response(JSON.stringify({
-      lastUpdated: `${today} (犀牛策略同步)`,
+    const finalPayload = {
+      lastUpdated: `${today} (雲端KV同步)`,
       macroBullish,
       macroText: macroBullish
         ? `🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）`
@@ -271,7 +283,13 @@ export async function onRequestPost(context) {
       trades: trades.slice(0, 50),
       navHistory,
       weeklyReview
-    }), {
+    };
+
+    if (env.SIM_KV) {
+      await env.SIM_KV.put("LATEST_STATE", JSON.stringify(finalPayload));
+    }
+
+    return new Response(JSON.stringify(finalPayload), {
       headers: { "Content-Type": "application/json" }
     });
   } catch (err) {
