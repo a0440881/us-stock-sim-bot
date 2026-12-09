@@ -47,7 +47,6 @@ export async function onRequestPost(context) {
   }
 
   const { scale: volScale, isIntraday } = getIntradayVolumeScale();
-  // 綠燈模型放最前面，避免在滿載模型浪費時間
   const MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"];
   let lastAiError = "";
 
@@ -125,6 +124,7 @@ export async function onRequestPost(context) {
       return {
         ticker: tk,
         price: px,
+        prevPrice: prevPx,
         ma5,
         ma20,
         ma50,
@@ -169,7 +169,6 @@ export async function onRequestPost(context) {
       .filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t))
       .slice(0, 10);
 
-    // 並行抓價（0.8 秒完成全部 12 檔，絕不超時）
     const [spyM, qqqM, ...rawQuotes] = await Promise.all([
       fetchMetrics("SPY"),
       fetchMetrics("QQQ"),
@@ -205,7 +204,6 @@ export async function onRequestPost(context) {
       });
     }
 
-    // 第一層硬風控（-7% 硬停損 / +12% 回撤 5% 移動停利）
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash !== undefined ? currentData.cash : 100000);
     let trades = [...(currentData.trades || [])];
@@ -231,7 +229,6 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 單次犀牛哥 AI 決策（主敘事定調 + 右側買入 + 結構破位賣出）
     const decisionPrompt = `你是嚴格執行「犀牛哥決策體系：大盤結構、主敘事、關鍵位行為切換」的美股量化操盤手。
 日期:${today}，大盤:${JSON.stringify(macroEnv)}，現金:$${cash}，持倉:${JSON.stringify(keptPositions)}，3日冷卻期禁買:${JSON.stringify(Array.from(cooldownSet))}，候選池:${JSON.stringify(quotes)}。
 鐵律：1.純美股現股嚴禁期權與ETF 2.冷卻期(inCooldown=true)嚴禁買入；買入只選符合主敘事且放量(volRatio>=1.0)站穩20MA強勢龍頭，或 rightSideBottom=true 右側止跌股，嚴禁左側接刀 3.持倉若 structureBroken=true 或邏輯證偽必須放入 sellTickers 並將 status 設為 AVOID 主動平倉 4.全程繁體中文，reason限26字內。
@@ -295,7 +292,24 @@ export async function onRequestPost(context) {
     }
 
     nav = Number((cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0)).toFixed(2));
-    const navHistory = [...(currentData.navHistory || []).filter(h => h.date !== today), { date: today, nav }].slice(-90);
+
+    // 計算 SPY 大盤基準淨值（以首日 100,000 等比例跟隨 SPY 日漲跌幅）
+    const prevHist = (currentData.navHistory || []).filter(h => h.date !== today);
+    let spyBasePrice = Number(currentData.spyBasePrice || 0);
+    if (!spyBasePrice && spyM) {
+      spyBasePrice = prevHist.length === 0 ? spyM.price : (spyM.prevPrice || spyM.price);
+    }
+    const spyNav = (spyM && spyBasePrice > 0)
+      ? Number((100000 * (spyM.price / spyBasePrice)).toFixed(2))
+      : 100000;
+
+    const normalizedPrev = prevHist.map((h, idx) => ({
+      date: h.date,
+      nav: h.nav,
+      spyNav: h.spyNav !== undefined ? h.spyNav : (idx === 0 ? 100000 : spyNav)
+    }));
+    const navHistory = [...normalizedPrev, { date: today, nav, spyNav }].slice(-90);
+
     const weeklyReview = aiOut?.weeklyReview || {
       weekLabel: lastAiError ? `備援模式 (${today})` : `犀牛哥決策推演 (${today})`,
       summary: lastAiError ? `AI連線狀態: ${lastAiError}` : `已完成大盤結構評估與右側買賣點檢核。`,
@@ -310,6 +324,7 @@ export async function onRequestPost(context) {
       macroText: macroBullish
         ? `🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）`
         : `🟡 大盤震盪防禦環境（SPY/QQQ承壓・單筆上限縮減至10%）`,
+      spyBasePrice: spyBasePrice || (spyM ? spyM.price : 0),
       cash,
       watchlist: quotes,
       positions: finalPositions,
