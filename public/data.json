@@ -1,56 +1,47 @@
 {
   "lastUpdated": "2026-12-09 (美國AI雲端同步)",
-  "cash": 20545.15,
-  "navHistory": [
-    {
-      "date": "2026-12-08",
-      "nav": 100000.0,
-      "spyNav": 100000.0
-    },
-    {
-      "date": "2026-12-09",
-      "nav": 100257.82,
-      "spyNav": 100443.74
-    }
-  ],
+  "macroBullish": false,
+  "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）",
+  "spyBasePrice": 721.14,
+  "cash": 10677.9,
   "watchlist": [
     {
       "ticker": "LLY",
-      "price": 1419.65,
+      "price": 1420.63,
       "prevPrice": 1424.1,
-      "ma5": 1417.46,
-      "ma20": 1403.11,
-      "ma50": 1324.67,
-      "rsi": 58.0,
+      "ma5": 1417.66,
+      "ma20": 1403.16,
+      "ma50": 1324.69,
+      "rsi": 58.2,
       "atr14": 37.32,
       "atrPct": 2.63,
-      "volRatio": 0.13,
+      "volRatio": 0.14,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "量比0.13x・波動2.63%"
+      "reason": "量比0.14x・波動2.63%"
     },
     {
       "ticker": "AMZN",
-      "price": 258.45,
+      "price": 258.39,
       "prevPrice": 259.43,
-      "ma5": 257.29,
+      "ma5": 257.28,
       "ma20": 258.21,
       "ma50": 256.41,
-      "rsi": 43.6,
-      "atr14": 9.4,
-      "atrPct": 3.64,
+      "rsi": 43.5,
+      "atr14": 9.44,
+      "atrPct": 3.65,
       "volRatio": 0.12,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
       "status": "HOLD",
-      "reason": "量比0.12x・波動3.64%"
+      "reason": "量比0.12x・波動3.65%"
     },
     {
       "ticker": "META",
-      "price": 655.14,
+      "price": 655.13,
       "prevPrice": 660.62,
       "ma5": 643.91,
       "ma20": 624.32,
@@ -58,21 +49,21 @@
       "rsi": 58.8,
       "atr14": 26.6,
       "atrPct": 4.06,
-      "volRatio": 0.15,
+      "volRatio": 0.16,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "量比0.15x・波動4.06%"
+      "reason": "量比0.16x・波動4.06%"
     },
     {
       "ticker": "PLTR",
-      "price": 186.08,
+      "price": 185.97,
       "prevPrice": 184.42,
-      "ma5": 181.55,
-      "ma20": 168.98,
+      "ma5": 181.53,
+      "ma20": 168.97,
       "ma50": 181.38,
-      "rsi": 69.4,
+      "rsi": 69.3,
       "atr14": 9.32,
       "atrPct": 5.01,
       "volRatio": 0.21,
@@ -84,88 +75,105 @@
     },
     {
       "ticker": "CRWD",
-      "price": 247.28,
+      "price": 246.99,
       "prevPrice": 257.23,
-      "ma5": 257.78,
-      "ma20": 234.05,
+      "ma5": 257.72,
+      "ma20": 234.03,
       "ma50": 243.93,
-      "rsi": 53.2,
+      "rsi": 53.1,
       "atr14": 17.88,
-      "atrPct": 7.23,
-      "volRatio": 0.16,
+      "atrPct": 7.24,
+      "volRatio": 0.17,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
       "status": "SELL",
-      "reason": "[犀牛策略] 結構趨於疲軟，主動控管風險部位"
+      "reason": "[犀牛策略] 跌破5MA且波動率過高，觸發減碼機制。"
     },
     {
-      "ticker": "ORCL",
-      "price": 99.21,
-      "prevPrice": 97.18,
-      "ma5": 99.28,
-      "ma20": 109.9,
-      "ma50": 122.97,
-      "rsi": 38.3,
-      "atr14": 7.07,
-      "atrPct": 7.13,
-      "volRatio": 0.3,
+      "ticker": "AAPL",
+      "price": 352.28,
+      "prevPrice": 354.05,
+      "ma5": 349.7,
+      "ma20": 351.88,
+      "ma50": 345.64,
+      "rsi": 49.8,
+      "atr14": 7.32,
+      "atrPct": 2.08,
+      "volRatio": 0.13,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "SELL",
-      "reason": "[犀牛策略] 量能不足且結構弱勢，移除持倉"
+      "status": "HOLD",
+      "reason": "量比0.13x・波動2.08%"
     },
     {
       "ticker": "NVDA",
-      "price": 131.61,
+      "price": 131.73,
       "prevPrice": 129.86,
-      "ma5": 136.34,
+      "ma5": 136.37,
       "ma20": 149.99,
       "ma50": 188.94,
-      "rsi": 41.7,
+      "rsi": 41.8,
       "atr14": 12.72,
       "atrPct": 9.66,
-      "volRatio": 0.22,
+      "volRatio": 0.23,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "量比0.22x・波動9.66%"
+      "reason": "量比0.23x・波動9.66%"
     },
     {
       "ticker": "AVGO",
-      "price": 313.08,
+      "price": 312.37,
       "prevPrice": 312.04,
-      "ma5": 319.32,
-      "ma20": 328.38,
-      "ma50": 334.96,
-      "rsi": 36.7,
+      "ma5": 319.18,
+      "ma20": 328.35,
+      "ma50": 334.95,
+      "rsi": 36.4,
       "atr14": 18.68,
-      "atrPct": 5.97,
-      "volRatio": 0.16,
+      "atrPct": 5.98,
+      "volRatio": 0.17,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "量比0.16x・波動5.97%"
+      "reason": "量比0.17x・波動5.98%"
     },
     {
-      "ticker": "ADBE",
-      "price": 211.09,
-      "prevPrice": 220.58,
-      "ma5": 216.6,
-      "ma20": 227.27,
-      "ma50": 238.47,
-      "rsi": 37.9,
-      "atr14": 8.67,
-      "atrPct": 4.11,
-      "volRatio": 0.51,
+      "ticker": "AMD",
+      "price": 430.47,
+      "prevPrice": 418.96,
+      "ma5": 443.94,
+      "ma20": 469.49,
+      "ma50": 519.54,
+      "rsi": 36.2,
+      "atr14": 40.28,
+      "atrPct": 9.36,
+      "volRatio": 0.17,
       "rightSideBottom": false,
-      "structureBroken": true,
+      "structureBroken": false,
       "inCooldown": false,
-      "status": "AVOID",
-      "reason": "關鍵支撐破位，結構失效"
+      "status": "WATCH",
+      "reason": "量比0.17x・波動9.36%"
+    },
+    {
+      "ticker": "ANET",
+      "price": 194.24,
+      "prevPrice": 193.62,
+      "ma5": 195.25,
+      "ma20": 188.19,
+      "ma50": 188.56,
+      "rsi": 50.1,
+      "atr14": 12.2,
+      "atrPct": 6.28,
+      "volRatio": 0.09,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "status": "HOLD",
+      "reason": "量比0.09x・波動6.28%"
     }
   ],
   "positions": [
@@ -173,67 +181,65 @@
       "ticker": "LLY",
       "shares": 14,
       "avgCost": 1428.54,
-      "currentPrice": 1419.65,
+      "currentPrice": 1420.63,
       "highestPrice": 1428.54
     },
     {
       "ticker": "AMZN",
       "shares": 77,
       "avgCost": 259.43,
-      "currentPrice": 258.45,
-      "highestPrice": 259.85
+      "currentPrice": 258.39,
+      "highestPrice": 259.43
     },
     {
       "ticker": "META",
       "shares": 30,
       "avgCost": 660.62,
-      "currentPrice": 655.14,
+      "currentPrice": 655.13,
       "highestPrice": 660.62
     },
     {
       "ticker": "PLTR",
       "shares": 109,
       "avgCost": 184.42,
-      "currentPrice": 186.08,
+      "currentPrice": 185.97,
       "highestPrice": 188.32
+    },
+    {
+      "ticker": "AAPL",
+      "shares": 28,
+      "avgCost": 352.79,
+      "currentPrice": 352.28,
+      "highestPrice": 352.79
     }
   ],
   "trades": [
     {
       "date": "2026-12-09",
       "action": "SELL",
-      "ticker": "ORCL",
-      "shares": 85,
-      "price": 99.21,
-      "pnl": -43.35,
-      "note": "[犀牛策略] 量能不足且結構弱勢，移除持倉"
-    },
-    {
-      "date": "2026-12-09",
-      "action": "SELL",
       "ticker": "CRWD",
       "shares": 4,
-      "price": 247.28,
-      "pnl": -39.8,
-      "note": "[犀牛策略] 結構趨於疲軟，主動控管風險部位"
+      "price": 246.99,
+      "pnl": -40.96,
+      "note": "[犀牛策略] 跌破5MA且波動率過高，觸發減碼機制。"
     },
     {
       "date": "2026-12-09",
       "action": "BUY",
-      "ticker": "ORCL",
-      "shares": 85,
-      "price": 99.72,
-      "pnl": 0.0,
-      "note": "[犀牛策略] 右側止跌確立，符合防禦性成長指標，適度建倉。 [ATR倉位8.5%]"
+      "ticker": "AAPL",
+      "shares": 28,
+      "price": 352.79,
+      "pnl": 0,
+      "note": "預估量比1.04x・波動2.08%，觀察關鍵位 [ATR倉位10.0%]"
     },
     {
       "date": "2026-12-09",
       "action": "SELL",
       "ticker": "COST",
       "shares": 18,
-      "price": 1082.12,
-      "pnl": -262.98,
-      "note": "[犀牛策略] 跌破支撐結構失效，果斷平倉避險"
+      "price": 1080.38,
+      "pnl": -294.3,
+      "note": "關鍵支撐破位(預估量比0.72x)，結構失效"
     },
     {
       "date": "2026-12-09",
@@ -241,7 +247,7 @@
       "ticker": "CRWD",
       "shares": 4,
       "price": 257.23,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 突破雙均線且RSI轉強，可分批布局"
     },
     {
@@ -250,7 +256,7 @@
       "ticker": "PLTR",
       "shares": 109,
       "price": 184.42,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 強勢突破季線且動能佳，建議分批買進"
     },
     {
@@ -259,7 +265,7 @@
       "ticker": "BAC",
       "shares": 429,
       "price": 46.54,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 均線空頭排列，趨勢轉空建議汰弱留強"
     },
     {
@@ -268,7 +274,7 @@
       "ticker": "META",
       "shares": 30,
       "price": 660.62,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 突破季線且動能穩健，建議買進"
     },
     {
@@ -286,7 +292,7 @@
       "ticker": "AMZN",
       "shares": 77,
       "price": 259.43,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 均線多頭排列且RSI適中，配置買進"
     },
     {
@@ -295,7 +301,7 @@
       "ticker": "COST",
       "shares": 18,
       "price": 1096.73,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 多頭格局回測月線有撐，結構健康可布局"
     },
     {
@@ -304,7 +310,7 @@
       "ticker": "LLY",
       "shares": 14,
       "price": 1428.54,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] 多頭排列且站穩雙均線，RSI適中建議買進"
     },
     {
@@ -313,7 +319,7 @@
       "ticker": "BAC",
       "shares": 429,
       "price": 46.54,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] RSI(27.2)進入超賣區，具備短線技術性反彈契機。"
     },
     {
@@ -322,24 +328,33 @@
       "ticker": "MSFT",
       "shares": 43,
       "price": 458.57,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[AI] RSI(23.4)嚴重超賣，均線下行空間有限，分批進場。"
+    }
+  ],
+  "navHistory": [
+    {
+      "date": "2026-12-08",
+      "nav": 100000,
+      "spyNav": 100000
+    },
+    {
+      "date": "2026-12-09",
+      "nav": 100251.22,
+      "spyNav": 100386.89
     }
   ],
   "weeklyReview": {
     "weekLabel": "犀牛哥AI推演 (2026-12-09)",
-    "summary": "市場震盪加劇，流動性收縮，嚴格執行防禦型資產汰弱留強。",
+    "summary": "市場維持震盪防禦，權值股量能萎縮，整體波動率偏高，採取防守姿態降低曝險。",
     "goodDecisions": [
-      "PLTR右側站穩確認，成功守住獲利基礎。"
+      "嚴守持倉不追高，避開無放量支撐之反彈。"
     ],
     "badDecisions": [
-      "對CRWD與ORCL的結構疲態反映略慢，導致資金停滯。"
+      "CRWD波動率已達7.24%臨界點，反應稍慢。"
     ],
     "improvements": [
-      "震盪市需提高汰弱頻率，對跌破均線且量比偏低個股應果斷執行清倉。"
+      "增加右側訊號觀察密度，對ATR超標個股執行更果斷減碼。"
     ]
-  },
-  "macroBullish": false,
-  "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）",
-  "spyBasePrice": 721.14
+  }
 }
