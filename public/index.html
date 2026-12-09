@@ -323,7 +323,39 @@
         });
     }
 
-    init();
+     function liveRefresh() {
+   var btn = document.getElementById('refreshBtn');
+   var statusEl = document.getElementById('lastUpdated');
+   if (btn) { btn.disabled = true; btn.textContent = 'AI即時抓價分析中...'; }
+   statusEl.textContent = '正在連線美股報價與 Gemini AI...';
+   statusEl.className = 'text-xs text-amber-400 font-semibold';
+
+   fetch('/api/refresh', {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ currentData: appData || window.EMBEDDED_DATA || {} })
+   })
+   .then(function(res) { return res.json(); })
+   .then(function(newData) {
+     if (newData.error) throw new Error(newData.error);
+     localStorage.setItem('SIM_BOT_CACHE', JSON.stringify(newData));
+     renderAll(newData);
+   })
+   .catch(function(e) {
+     statusEl.textContent = '即時更新失敗: ' + e.message;
+     statusEl.className = 'text-xs text-rose-400 font-semibold';
+   })
+   .finally(function() {
+     if (btn) { btn.disabled = false; btn.textContent = '即時更新行情與AI'; }
+   });
+ }
+
+ var cached = localStorage.getItem('SIM_BOT_CACHE');
+ if (cached) {
+   try { renderAll(JSON.parse(cached)); } catch (e) {}
+ }
+ init();
+ setTimeout(liveRefresh, 800);
   </script>
 </body>
 </html>
