@@ -1,5 +1,65 @@
+async function verifyToken(authHeader, secret) {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return false;
+  const token = authHeader.slice(7).trim();
+  const dotIdx = token.lastIndexOf(".");
+  if (dotIdx === -1) return false;
+
+  const payload = token.slice(0, dotIdx);
+  const sigHex = token.slice(dotIdx + 1);
+  const parts = payload.split(":");
+  const exp = Number(parts[parts.length - 1]);
+  if (!exp || Date.now() > exp) return false;
+
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const expectedBuf = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+  const expectedHex = Array.from(new Uint8Array(expectedBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  return sigHex === expectedHex;
+}
+
+function getIntradayVolumeScale() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).formatToParts(now);
+
+  const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  if (["Sat", "Sun"].includes(map.weekday)) return { scale: 1, isIntraday: false };
+
+  const nyMins = Number(map.hour) * 60 + Number(map.minute);
+  const openMins = 9 * 60 + 30;  // 09:30 ET
+  const closeMins = 16 * 60;     // 16:00 ET
+
+  if (nyMins >= openMins && nyMins < closeMins) {
+    const elapsed = Math.max(15, nyMins - openMins); // 最低以15分鐘計算防首分鐘失真
+    return { scale: Number((390 / elapsed).toFixed(2)), isIntraday: true };
+  }
+  return { scale: 1, isIntraday: false };
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
+
+  // 1. 安全驗證：檢查登入 Token
+  const validPass = String(env.ADMIN_PASS || "888888").trim();
+  const isAuthed = await verifyToken(request.headers.get("Authorization"), validPass);
+  if (!isAuthed) {
+    return new Response(JSON.stringify({ error: "登入憑證無效或已過期，請重新登入" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) {
     return new Response(JSON.stringify({ error: "未在 Cloudflare 設定 GEMINI_API_KEY" }), {
@@ -7,6 +67,8 @@ export async function onRequestPost(context) {
       headers: { "Content-Type": "application/json" }
     });
   }
+
+  const { scale: volScale, isIntraday } = getIntradayVolumeScale();
 
   const callGemini = async (prompt) => {
     for (const model of ["gemini-4-hydrogen", "gemini-4-neon"]) {
@@ -61,8 +123,9 @@ export async function onRequestPost(context) {
     const ma50 = Number((closes.slice(-50).reduce((a, b) => a + b, 0) / 50).toFixed(2));
 
     const avgVol20 = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20 || 1;
-    const curVol = vols[vols.length - 1] || avgVol20;
-    const volRatio = Number((curVol / avgVol20).toFixed(2));
+    const rawCurVol = vols[vols.length - 1] || avgVol20;
+    const projectedVol = isIntraday ? rawCurVol * volScale : rawCurVol;
+    const volRatio = Number((projectedVol / avgVol20).toFixed(2));
 
     let gains = 0, losses = 0;
     for (let i = closes.length - 14; i < closes.length; i++) {
@@ -84,6 +147,7 @@ export async function onRequestPost(context) {
       ma50,
       rsi,
       volRatio,
+      projectedVol: isIntraday,
       rightSideBottom,
       structureBroken
     };
@@ -93,7 +157,6 @@ export async function onRequestPost(context) {
     const body = await request.json().catch(() => ({}));
     let currentData = body.currentData || {};
 
-    // 優先從 Cloudflare KV 讀取最新雲端帳本狀態，確保跨裝置基線一致
     if (env.SIM_KV) {
       const kvRaw = await env.SIM_KV.get("LATEST_STATE");
       if (kvRaw) {
@@ -105,23 +168,38 @@ export async function onRequestPost(context) {
     }
 
     const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const todayMs = Date.parse(today + "T00:00:00Z");
+
+    // 2. 計算賣出後 3 天冷卻期名單（防洗盤）
+    const cooldownSet = new Set();
+    for (const t of (currentData.trades || [])) {
+      if (t.action === "SELL" && t.date && t.ticker) {
+        const sellMs = Date.parse(t.date + "T00:00:00Z");
+        const diffDays = (todayMs - sellMs) / (24 * 3600 * 1000);
+        if (diffDays >= 0 && diffDays <= 3) {
+          cooldownSet.add(t.ticker);
+        }
+      }
+    }
+
     const heldTickers = (currentData.positions || []).map(p => p.ticker);
     const fallback = ["NVDA", "MSFT", "GOOGL", "AAPL", "TSLA", "MU", "ISRG", "BAC", "KO"];
 
-    // 1. 大盤環境定調（SPY / QQQ 僅作風控溫度計，嚴禁買入）
+    // 3. 大盤環境定調（SPY / QQQ 僅作風控溫度計）
     const spyM = await fetchMetrics("SPY");
     const qqqM = await fetchMetrics("QQQ");
     const macroBullish = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
     const macroEnv = {
       regime: macroBullish ? "多頭進攻環境(單筆上限20%)" : "震盪防禦環境(單筆上限縮減至10%)",
+      intradayProjected: isIntraday,
       SPY: spyM ? { price: spyM.price, ma20: spyM.ma20, ma50: spyM.ma50, volRatio: spyM.volRatio } : "無數據",
       QQQ: qqqM ? { price: qqqM.price, ma20: qqqM.ma20, ma50: qqqM.ma50, volRatio: qqqM.volRatio } : "無數據"
     };
 
-    // 2. 犀牛哥主敘事與資金輪動選股
+    // 4. 犀牛哥主敘事與資金輪動選股
     const pickPrompt = `你是精通「犀牛哥交易哲學：大盤結構定調、市場主敘事、邊際資金輪動與關鍵位行為切換」的美股基金經理人。
-日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，目前持倉:${JSON.stringify(heldTickers)}。
-請從全美股自主篩選 9 檔符合當前華爾街核心主敘事且流動性極佳的純美股現股代號。嚴禁期權、槓桿商品及任何 ETF（如 SPY/QQQ/IWM）。
+日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，目前持倉:${JSON.stringify(heldTickers)}，3日冷卻期禁買名單:${JSON.stringify(Array.from(cooldownSet))}。
+請從全美股自主篩選 9 檔符合當前華爾街核心主敘事且流動性極佳的純美股現股代號（避開冷卻期名單）。嚴禁期權、槓桿商品及任何 ETF（如 SPY/QQQ/IWM）。
 只輸出JSON:{"narrative":"今日美股核心主敘事一句話","tickers":["NVDA","LLY","AVGO"]}`;
 
     const pickOut = await callGemini(pickPrompt);
@@ -133,15 +211,18 @@ export async function onRequestPost(context) {
       .filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t))
       .slice(0, 10);
 
-    // 3. 計算個股結構與行為切換點指標
+    // 5. 計算個股結構與行為切換點指標（含盤中預估量比與冷卻期標記）
     const quotes = [];
     for (const tk of tickers) {
       const m = await fetchMetrics(tk);
       if (!m) continue;
+      const inCooldown = cooldownSet.has(tk);
 
       let status = "WATCH";
       if (m.structureBroken) {
         status = "AVOID";
+      } else if (inCooldown) {
+        status = "WATCH";
       } else if (m.price > m.ma20 && m.ma20 > m.ma50 && m.rsi >= 50 && m.rsi <= 70 && m.volRatio >= 1.0) {
         status = "BUY";
       } else if (m.rsi < 35 && m.price < m.ma20) {
@@ -150,16 +231,20 @@ export async function onRequestPost(context) {
         status = "HOLD";
       }
 
+      const volLabel = `${isIntraday ? "預估量比" : "量比"}${m.volRatio}x`;
       quotes.push({
         ...m,
+        inCooldown,
         status,
-        reason: m.structureBroken
-          ? `關鍵支撐破位(量比${m.volRatio}x)，結構失效`
-          : (m.rightSideBottom ? `右側站穩5MA不破前低，止跌確認` : `量比${m.volRatio}x，觀察關鍵位行為`)
+        reason: inCooldown
+          ? `賣出後3日冷卻期防洗盤(${volLabel})`
+          : (m.structureBroken
+            ? `關鍵支撐破位(${volLabel})，結構失效`
+            : (m.rightSideBottom ? `右側站穩5MA不破前低，止跌確認` : `${volLabel}，觀察關鍵位行為`))
       });
     }
 
-    // 4. 第一層硬風控兜底（-7% 硬停損 / +12% 回撤 5% 移動停利）
+    // 6. 第一層硬風控兜底（-7% 硬停損 / +12% 回撤 5% 移動停利）
     const pmap = Object.fromEntries(quotes.map(q => [q.ticker, q.price]));
     let cash = Number(currentData.cash !== undefined ? currentData.cash : 100000);
     let trades = [...(currentData.trades || [])];
@@ -174,6 +259,7 @@ export async function onRequestPost(context) {
 
       if (pnlPct <= -0.07 || (maxPct >= 0.12 && dd <= -0.05)) {
         cash = Number((cash + p.shares * px).toFixed(2));
+        cooldownSet.add(p.ticker);
         trades.unshift({
           date: today,
           action: "SELL",
@@ -188,14 +274,14 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 5. 第二層犀牛哥 AI 決策（右側買入 + 結構破位賣出）
+    // 7. 第二層犀牛哥 AI 決策
     const decisionPrompt = `你是嚴格執行「犀牛哥決策體系」的美股量化操盤手。
-日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，核心主敘事:${mainNarrative}，可用現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，候選池結構數據:${JSON.stringify(quotes)}。
+日期:${today}，大盤環境:${JSON.stringify(macroEnv)}，核心主敘事:${mainNarrative}，可用現金:$${cash}，目前持倉:${JSON.stringify(keptPositions)}，3日冷卻期禁買名單:${JSON.stringify(Array.from(cooldownSet))}，候選池結構數據:${JSON.stringify(quotes)}。
 犀牛哥選股、買入、賣出鐵律：
 1. 【純現股禁令】嚴禁期權與任何 ETF，只交易美股現股。
-2. 【買入規則】只允許買入兩類股票：(A) 符合主敘事且放量(volRatio>=1.0)突破站穩 20MA 的強勢龍頭；(B) 超跌股(DIP)必須滿足 rightSideBottom=true（右側站回5MA且不破前低）。若 rightSideBottom=false 嚴禁左側接刀！
+2. 【冷卻期與買入規則】凡在3日冷卻期名單(inCooldown=true)嚴禁買入！其餘股票只允許買入：(A) 符合主敘事且放量(volRatio>=1.0)突破站穩 20MA 的強勢龍頭；(B) 超跌股(DIP)必須滿足 rightSideBottom=true（右側站回5MA且不破前低）。若 rightSideBottom=false 嚴禁左側接刀！
 3. 【賣出規則】不死守 -7% 硬停損！只要現有持倉出現 structureBroken=true（跌破20MA且5MA下彎，或放量跌破50MA）、或主敘事邏輯證偽，必須立刻放入 sellTickers 並將 status 設為 AVOID 主動平倉離場。
-4. 【輸出格式】全程使用繁體中文，reason 限 28 字內（須寫明關鍵位行為、右側止跌或結構失效原因），weeklyReview 必須包含「大盤結構與主敘事、條件推演、失效防線」。
+4. 【輸出格式】全程使用繁體中文，reason 限 28 字內，weeklyReview 必須包含「大盤結構與主敘事、條件推演、失效防線」。
 只輸出JSON:{"watchlist":[{"ticker":"NVDA","status":"BUY","reason":"..."}],"buyTickers":["NVDA"],"sellTickers":["MSFT"],"weeklyReview":{"weekLabel":"犀牛哥決策推演","summary":"...","goodDecisions":["..."],"badDecisions":["..."],"improvements":["..."]}}`;
 
     const aiOut = await callGemini(decisionPrompt);
@@ -206,27 +292,28 @@ export async function onRequestPost(context) {
       const amap = Object.fromEntries(aiOut.watchlist.map(x => [x.ticker, x]));
       for (const q of quotes) {
         if (amap[q.ticker]) {
-          q.status = amap[q.ticker].status || q.status;
+          q.status = q.inCooldown && amap[q.ticker].status === "BUY" ? "WATCH" : (amap[q.ticker].status || q.status);
           q.reason = "[犀牛策略] " + (amap[q.ticker].reason || q.reason);
         }
       }
-      buyTargets = (aiOut.buyTickers || []).filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t));
+      buyTargets = (aiOut.buyTickers || []).filter(t => !["SPY", "QQQ", "IWM", "DIA"].includes(t) && !cooldownSet.has(t));
       sellTargets = new Set([
         ...(aiOut.sellTickers || []),
         ...Object.entries(amap).filter(([_, v]) => v.status === "AVOID").map(([k]) => k),
         ...quotes.filter(q => q.structureBroken).map(q => q.ticker)
       ]);
     } else {
-      buyTargets = quotes.filter(q => q.status === "BUY" && !q.structureBroken).map(q => q.ticker);
+      buyTargets = quotes.filter(q => q.status === "BUY" && !q.structureBroken && !q.inCooldown).map(q => q.ticker);
       sellTargets = new Set(quotes.filter(q => q.structureBroken).map(q => q.ticker));
     }
 
-    // 執行犀牛哥結構失效主動賣出
+    // 執行犀牛哥結構失效主動賣出（並加入冷卻期）
     const finalPositions = [];
     for (const p of keptPositions) {
       if (sellTargets.has(p.ticker)) {
         const px = p.currentPrice;
         cash = Number((cash + p.shares * px).toFixed(2));
+        cooldownSet.add(p.ticker);
         const rsn = quotes.find(q => q.ticker === p.ticker)?.reason || "[犀牛策略] 關鍵結構失效主動平倉";
         trades.unshift({
           date: today,
@@ -242,13 +329,13 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 執行犀牛哥右側買進（多頭上限 20%，震盪防禦上限 10%）
+    // 執行犀牛哥右側買進（嚴格過濾 3 日冷卻期標的）
     const maxPosRatio = macroBullish ? 0.20 : 0.10;
     const heldSet = new Set(finalPositions.map(p => p.ticker));
     let nav = cash + finalPositions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
     for (const tk of buyTargets) {
       const qItem = quotes.find(q => q.ticker === tk);
-      if (qItem && !heldSet.has(tk) && !sellTargets.has(tk) && !qItem.structureBroken) {
+      if (qItem && !heldSet.has(tk) && !sellTargets.has(tk) && !qItem.structureBroken && !cooldownSet.has(tk)) {
         const px = qItem.price;
         const bud = Math.min(nav * maxPosRatio, cash);
         const sh = bud >= px * 2 ? Math.floor(bud / px) : 0;
@@ -266,13 +353,13 @@ export async function onRequestPost(context) {
     const weeklyReview = aiOut?.weeklyReview || currentData.weeklyReview || {
       weekLabel: `犀牛哥決策推演 (${today})`,
       summary: `主敘事：${mainNarrative}。已完成大盤結構評估與右側買賣點檢核。`,
-      goodDecisions: ["嚴守右側止跌確認與關鍵支撐破位賣出紀律"],
+      goodDecisions: ["嚴守右側止跌確認、3日冷卻期與關鍵支撐破位賣出紀律"],
       badDecisions: ["無"],
       improvements: ["持續追蹤主敘事資金輪動與成交量變化"]
     };
 
     const finalPayload = {
-      lastUpdated: `${today} (雲端KV同步)`,
+      lastUpdated: `${today} (${isIntraday ? "盤中加權同步" : "雲端KV同步"})`,
       macroBullish,
       macroText: macroBullish
         ? `🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・單筆上限20%）`
