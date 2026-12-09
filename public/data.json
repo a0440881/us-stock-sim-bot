@@ -108,7 +108,7 @@
       "structureBroken": false,
       "inCooldown": false,
       "status": "WATCH",
-      "reason": "量比0.59x，觀察關鍵位"
+      "reason": "[犀牛策略] 量能過低，持續觀察結構築底表現"
     },
     {
       "ticker": "AAPL",
@@ -139,18 +139,18 @@
       "reason": "關鍵支撐破位，結構失效"
     },
     {
-      "ticker": "ISRG",
-      "price": 423.17,
-      "ma5": 420.72,
-      "ma20": 426.78,
-      "ma50": 429.93,
-      "rsi": 46.5,
-      "volRatio": 0.62,
-      "rightSideBottom": true,
+      "ticker": "AVGO",
+      "price": 312.04,
+      "ma5": 324.78,
+      "ma20": 329.33,
+      "ma50": 335.8,
+      "rsi": 41.1,
+      "volRatio": 0.79,
+      "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "BUY",
-      "reason": "[犀牛策略] 右側止跌確認，站穩5MA，符合防禦性成長選股邏輯。"
+      "status": "WATCH",
+      "reason": "[犀牛策略] 均線空頭排列，暫不列入買進名單"
     }
   ],
   "positions": [
@@ -291,16 +291,16 @@
   ],
   "weeklyReview": {
     "weekLabel": "犀牛哥決策推演",
-    "summary": "市場震盪整理，大盤於均線下方偏弱，資金聚焦具實質獲利之龍頭。持倉結構穩健，汰弱留強，嚴控單筆部位於10%內。",
+    "summary": "市場震盪防禦格局，資金傾向高抗震巨頭，持倉維持強勢右側架構，避開失效個股。",
     "goodDecisions": [
-      "精準執行右側止跌策略，維持對高自由現金流與AI基建龍頭的持倉。",
-      "對GOOGL結構破位標的採取AVOID策略，避免資金陷入下跌趨勢。"
+      "堅守右側止跌確認標準，避免左側接刀",
+      "嚴格執行防禦型資產配置"
     ],
     "badDecisions": [
-      "震盪格局下對部分持倉獲利了結節奏仍有優化空間，未能最大化波段防守收益。"
+      "市場整體量能低迷，買入機會有限"
     ],
     "improvements": [
-      "應持續監控量比數據，嚴格執行右側交易紀律，避免在量縮震盪中過早進場。"
+      "持續強化防禦板塊的倉位紀律與結構監控"
     ]
   },
   "macroBullish": false,
