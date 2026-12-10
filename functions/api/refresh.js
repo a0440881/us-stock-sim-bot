@@ -33,7 +33,7 @@ export async function onRequest(context) {
     } catch (_) {}
   }
 
-  // 遠端召喚美國機房 GitHub Actions 執行 AI 推演（支援從環境變數或 SIM_KV 讀取 GH_PAT）
+  // 遠端召喚美國機房 GitHub Actions 執行 AI 推演（自動偵測排程檔名）
   if (body && body.action === "trigger_ai") {
     let ghPat = (env.GH_PAT || "").trim();
     if (!ghPat && env.SIM_KV) {
@@ -46,35 +46,72 @@ export async function onRequest(context) {
       return new Response(
         JSON.stringify({
           ok: false,
-          message: "尚未在 SIM_KV 或環境變數設定 GH_PAT，請先於 Cloudflare KV 的 SIM_KV 新增 Key: GH_PAT。"
+          message: "尚未設定 GH_PAT，請於 Cloudflare KV 的 SIM_KV 新增 Key: GH_PAT。"
         }),
         { status: 400, headers: corsHeaders }
       );
     }
+
+    const ghHeaders = {
+      Authorization: `Bearer ${ghPat}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "us-stock-sim-bot-edge"
+    };
+
+    // 自動取得倉庫內所有 Workflows 列表
+    const listRes = await fetch(`https://api.github.com/repos/${ghRepo}/actions/workflows`, {
+      headers: ghHeaders
+    });
+    if (!listRes.ok) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          message: `無法讀取倉庫排程 (${listRes.status})，請確認 GH_PAT 已授權存取 ${ghRepo} 倉庫。`
+        }),
+        { status: 502, headers: corsHeaders }
+      );
+    }
+
+    const listData = await listRes.json();
+    const workflows = listData.workflows || [];
+    if (!workflows.length) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          message: `在 ${ghRepo} 找不到任何 Actions 排程，請確認 GH_PAT 權限有勾選該倉庫。`
+        }),
+        { status: 404, headers: corsHeaders }
+      );
+    }
+
+    // 優先選擇每日交易排程（排除盤中每小時巡檢 intraday），否則選第一個排程
+    const targetWf =
+      workflows.find((w) => !String(w.path).toLowerCase().includes("intraday")) || workflows[0];
+
     const ghRes = await fetch(
-      `https://api.github.com/repos/${ghRepo}/actions/workflows/daily_trade.yml/dispatches`,
+      `https://api.github.com/repos/${ghRepo}/actions/workflows/${targetWf.id}/dispatches`,
       {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${ghPat}`,
-          Accept: "application/vnd.github+json",
-          "User-Agent": "us-stock-sim-bot-edge"
-        },
+        headers: ghHeaders,
         body: JSON.stringify({ ref: "main" })
       }
     );
+
     if (ghRes.status === 204) {
       return new Response(
         JSON.stringify({
           ok: true,
-          message: "已成功遠端喚醒美國機房 AI 引擎！約 12 秒後重新整理即可看到最新犀牛哥推演。"
+          message: `已成功遠端喚醒美國機房 AI 引擎（${targetWf.name}）！約 12 秒後重新整理即可看到最新推演。`
         }),
         { status: 200, headers: corsHeaders }
       );
     }
     const errTxt = await ghRes.text();
     return new Response(
-      JSON.stringify({ ok: false, message: `GitHub API 觸發失敗 (${ghRes.status}): ${errTxt.slice(0, 120)}` }),
+      JSON.stringify({
+        ok: false,
+        message: `觸發失敗 (${ghRes.status})：請確認 GH_PAT 的 Actions 權限設為 Read and write。${errTxt.slice(0, 80)}`
+      }),
       { status: 502, headers: corsHeaders }
     );
   }
