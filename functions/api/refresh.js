@@ -1,3 +1,4 @@
+// activate GH_PAT
 export async function onRequest(context) {
   const { request, env } = context;
 
