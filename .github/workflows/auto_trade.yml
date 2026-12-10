@@ -1,44 +1,21 @@
-name: Daily US Stock AI Trading Engine
+name: Intraday Risk Guard (Hourly)
 
 on:
   schedule:
-    # 每個交易日美股收盤後自動執行（UTC 21:30 = 台灣/澳門時間 05:30，週二至週六執行週一至週五美股）
-    - cron: '30 21 * * 2-6'
+    # 美股交易時段每小時整點自動巡檢（UTC 15:00-21:00 = 澳門/台灣時間 23:00-05:00）
+    - cron: '0 15-21 * * 1-5'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  run-trading-engine:
+  intraday-risk-check:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install yfinance google-genai pandas numpy
-
-      - name: Run US Stock AI Trading Engine & Sync KV
+      - name: Trigger Edge Live Risk Check
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-        run: python scripts/trading_engine.py
-
-      - name: Commit updated data snapshot
+          SITE_URL: "https://us-stock-sim-bot.pages.dev"
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add public/data.json public/index.html
-          git diff --staged --quiet || git commit -m "chore: auto-update US stock AI trading state"
-          git push
+          curl -sS -f -X POST "${SITE_URL}/api/refresh?mode=live" \
+            -H "Authorization: Bearer ${ADMIN_PASSWORD}" \
+            -H "Content-Type: application/json" > /dev/null
+          echo "盤中即時風控巡檢與KV同步完成"
