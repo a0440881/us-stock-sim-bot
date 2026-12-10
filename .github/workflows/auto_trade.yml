@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install yfinance pandas requests
+          pip install yfinance pandas requests google-genai
 
       - name: Run AI Trading Engine & Sync to Cloudflare KV
         env:
