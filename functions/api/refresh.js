@@ -33,7 +33,7 @@ export async function onRequest(context) {
     } catch (_) {}
   }
 
-  // 遠端召喚美國機房 GitHub Actions 執行 AI 推演（自動偵測排程檔名）
+  // 遠端召喚美國機房 GitHub Actions 執行每日 AI 推演（精準鎖定每日交易排程，排除盤中每小時巡檢）
   if (body && body.action === "trigger_ai") {
     let ghPat = (env.GH_PAT || "").trim();
     if (!ghPat && env.SIM_KV) {
@@ -58,7 +58,6 @@ export async function onRequest(context) {
       "User-Agent": "us-stock-sim-bot-edge"
     };
 
-    // 自動取得倉庫內所有 Workflows 列表
     const listRes = await fetch(`https://api.github.com/repos/${ghRepo}/actions/workflows`, {
       headers: ghHeaders
     });
@@ -74,19 +73,30 @@ export async function onRequest(context) {
 
     const listData = await listRes.json();
     const workflows = listData.workflows || [];
-    if (!workflows.length) {
+
+    // 精準尋找每日交易 AI 排程（排除盤中巡檢 intraday / guard）
+    const targetWf = workflows.find((w) => {
+      const p = String(w.path || "").toLowerCase();
+      const n = String(w.name || "").toLowerCase();
+      return (
+        !p.includes("intraday") &&
+        !p.includes("guard") &&
+        !n.includes("intraday") &&
+        !n.includes("guard") &&
+        (p.includes("daily") || p.includes("trade") || p.includes("main") || n.includes("daily") || n.includes("ai"))
+      );
+    });
+
+    if (!targetWf) {
+      const names = workflows.map((w) => `${w.name} (${w.path})`).join(", ") || "無";
       return new Response(
         JSON.stringify({
           ok: false,
-          message: `在 ${ghRepo} 找不到任何 Actions 排程，請確認 GH_PAT 權限有勾選該倉庫。`
+          message: `目前僅偵測到：${names}。請確認每日排程 .yml 檔內有設定 workflow_dispatch: 觸發條件。`
         }),
         { status: 404, headers: corsHeaders }
       );
     }
-
-    // 優先選擇每日交易排程（排除盤中每小時巡檢 intraday），否則選第一個排程
-    const targetWf =
-      workflows.find((w) => !String(w.path).toLowerCase().includes("intraday")) || workflows[0];
 
     const ghRes = await fetch(
       `https://api.github.com/repos/${ghRepo}/actions/workflows/${targetWf.id}/dispatches`,
