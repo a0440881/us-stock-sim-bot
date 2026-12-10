@@ -1,3 +1,4 @@
+// reload env
 async function signToken(payload, secret) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
