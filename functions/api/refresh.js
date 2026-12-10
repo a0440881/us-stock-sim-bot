@@ -1,4 +1,3 @@
-// activate GH_PAT
 export async function onRequest(context) {
   const { request, env } = context;
 
@@ -34,15 +33,20 @@ export async function onRequest(context) {
     } catch (_) {}
   }
 
-  // 遠端召喚美國機房 GitHub Actions 執行 AI 推演
+  // 遠端召喚美國機房 GitHub Actions 執行 AI 推演（支援從環境變數或 SIM_KV 讀取 GH_PAT）
   if (body && body.action === "trigger_ai") {
-    const ghPat = (env.GH_PAT || "").trim();
+    let ghPat = (env.GH_PAT || "").trim();
+    if (!ghPat && env.SIM_KV) {
+      try {
+        ghPat = ((await env.SIM_KV.get("GH_PAT")) || "").trim();
+      } catch (_) {}
+    }
     const ghRepo = (env.GH_REPO || "a0440881/us-stock-sim-bot").trim();
     if (!ghPat) {
       return new Response(
         JSON.stringify({
           ok: false,
-          message: "尚未在 Cloudflare Pages 環境變數設定 GH_PAT，請先至 GitHub Actions 手動點擊 Run workflow。"
+          message: "尚未在 SIM_KV 或環境變數設定 GH_PAT，請先於 Cloudflare KV 的 SIM_KV 新增 Key: GH_PAT。"
         }),
         { status: 400, headers: corsHeaders }
       );
