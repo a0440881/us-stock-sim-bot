@@ -24,11 +24,59 @@ export async function onRequest(context) {
     });
   }
 
+  let body = {};
+  if (request.method === "POST") {
+    try {
+      body = await request.json();
+    } catch (_) {}
+  }
+
+  // 遠端召喚美國機房 GitHub Actions 執行 AI 推演
+  if (body && body.action === "trigger_ai") {
+    const ghPat = (env.GH_PAT || "").trim();
+    const ghRepo = (env.GH_REPO || "a0440881/us-stock-sim-bot").trim();
+    if (!ghPat) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          message: "尚未在 Cloudflare Pages 環境變數設定 GH_PAT，請先至 GitHub Actions 手動點擊 Run workflow。"
+        }),
+        { status: 400, headers: corsHeaders }
+      );
+    }
+    const ghRes = await fetch(
+      `https://api.github.com/repos/${ghRepo}/actions/workflows/daily_trade.yml/dispatches`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ghPat}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "us-stock-sim-bot-edge"
+        },
+        body: JSON.stringify({ ref: "main" })
+      }
+    );
+    if (ghRes.status === 204) {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          message: "已成功遠端喚醒美國機房 AI 引擎！約 12 秒後重新整理即可看到最新犀牛哥推演。"
+        }),
+        { status: 200, headers: corsHeaders }
+      );
+    }
+    const errTxt = await ghRes.text();
+    return new Response(
+      JSON.stringify({ ok: false, message: `GitHub API 觸發失敗 (${ghRes.status}): ${errTxt.slice(0, 120)}` }),
+      { status: 502, headers: corsHeaders }
+    );
+  }
+
   // 2. 取得台北/澳門 (UTC+8) 今日日期
   const nowUtc8 = new Date(Date.now() + 8 * 3600 * 1000);
   const todayStr = nowUtc8.toISOString().slice(0, 10);
 
-  // 3. 讀取 KV 雲端狀態（若 KV 尚無資料則回退讀取靜態 data.json）
+  // 3. 讀取 KV 雲端狀態
   let db = null;
   if (env.SIM_KV) {
     try {
@@ -49,13 +97,12 @@ export async function onRequest(context) {
     db = { cash: 100000.0, navHistory: [], positions: [], trades: [], watchlist: [] };
   }
 
-  // 4. 若為純讀取模式 (GET 或 action=read)，直接回傳目前 KV 最新狀態（完整保留美國 AI 推演）
   const urlObj = new URL(request.url);
   if (request.method === "GET" && urlObj.searchParams.get("mode") !== "live") {
     return new Response(JSON.stringify(db), { status: 200, headers: corsHeaders });
   }
 
-  // 5. 計算 3 日冷卻期禁買名單
+  // 4. 計算 3 日冷卻期禁買名單
   const todayMs = Date.parse(`${todayStr}T00:00:00Z`);
   const cooldownSet = new Set();
   for (const t of db.trades || []) {
@@ -65,7 +112,7 @@ export async function onRequest(context) {
     }
   }
 
-  // 6. 抓取大盤 (SPY/QQQ) 與持倉/觀察股即時行情（不呼叫 Gemini）
+  // 5. 抓取即時行情（不呼叫 Gemini）
   const heldTickers = (db.positions || []).map((p) => p.ticker);
   const watchTickers = (db.watchlist || []).map((w) => w.ticker);
   const allTickers = [...new Set(["SPY", "QQQ", ...heldTickers, ...watchTickers])];
@@ -82,7 +129,6 @@ export async function onRequest(context) {
   const qqqM = qmap["QQQ"] || null;
   const macroBull = Boolean(spyM && qqqM && spyM.price > spyM.ma20 && qqqM.price > qqqM.ma20);
 
-  // 7. 更新觀察名單即時報價與結構指標（保留原本美國機房寫入的 [犀牛策略] 中文分析理由）
   const updatedWatchlist = (db.watchlist || []).map((item) => {
     const m = qmap[item.ticker];
     if (!m) return item;
@@ -109,7 +155,7 @@ export async function onRequest(context) {
     };
   });
 
-  // 8. 盤中即時持倉結算（硬停損 -7% / 移動停利 +12% 回撤 5% / 結構破位平倉）
+  // 6. 盤中即時持倉結算（硬停損 -7% / 移動停利 +12% 回撤 5% / 結構破位平倉）
   let cash = Number(db.cash || 100000.0);
   const trades = Array.isArray(db.trades) ? [...db.trades] : [];
   const finalPositions = [];
@@ -155,7 +201,6 @@ export async function onRequest(context) {
     }
   }
 
-  // 9. 計算最新策略淨值與 SPY 大盤基準淨值
   const nav = round2(cash + finalPositions.reduce((acc, p) => acc + p.shares * p.currentPrice, 0));
   const prevHist = (db.navHistory || []).filter((h) => h.date !== todayStr);
   let spyBase = Number(db.spyBasePrice || 0);
@@ -171,7 +216,6 @@ export async function onRequest(context) {
   }));
   const updatedHist = [...normPrev, { date: todayStr, nav, spyNav }].slice(-90);
 
-  // 10. 完整保留美國機房寫入的 weeklyReview，絕不覆蓋成香港節點錯誤
   const preservedReview =
     db.weeklyReview && !String(db.weeklyReview.summary || "").includes("User location is not supported")
       ? db.weeklyReview
@@ -180,7 +224,7 @@ export async function onRequest(context) {
           summary: "即時行情與風控已更新；犀牛哥 AI 深度覆盤由美國雲端引擎每日自動同步。",
           goodDecisions: ["嚴守右側止跌確認、3日冷卻期與ATR波動率倉位控制"],
           badDecisions: ["無"],
-          improvements: ["可於 GitHub Actions 手動觸發最新一輪美國機房 AI 推演"]
+          improvements: ["可點擊上方「召喚美國 AI」按鈕即時觸發推演"]
         };
 
   const nextState = {
@@ -245,9 +289,7 @@ async function verifySessionToken(token, secret) {
 async function fetchYahooMetrics(ticker) {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=6mo&interval=1d`;
-    const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0" }
-    });
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!res.ok) return null;
     const json = await res.json();
     const result = json?.chart?.result?.[0];
@@ -284,7 +326,6 @@ async function fetchYahooMetrics(ticker) {
     const ma20 = round2(avg(c.slice(-20)));
     const ma50 = round2(avg(c.slice(-50)));
 
-    // RSI(14)
     let gains = 0, losses = 0;
     for (let i = c.length - 14; i < c.length; i++) {
       const diff = c[i] - c[i - 1];
@@ -293,19 +334,16 @@ async function fetchYahooMetrics(ticker) {
     }
     const rsi = losses === 0 ? 100 : round2(100 - 100 / (1 + gains / losses));
 
-    // 美股盤中時間加權預估成交量比
     const avgVol20 = avg(v.slice(-21, -1)) || 1;
     let curVol = v[v.length - 1] || avgVol20;
     const now = new Date();
     const utcMins = now.getUTCHours() * 60 + now.getUTCMinutes();
-    // 美股常規交易時間約 UTC 14:30 - 21:00 (390 分鐘)
     if (utcMins > 870 && utcMins < 1260) {
       const elapsed = Math.max(15, utcMins - 870);
       curVol = curVol * (390 / elapsed);
     }
     const volRatio = round2(curVol / avgVol20);
 
-    // ATR(14)
     let trSum = 0;
     for (let i = c.length - 14; i < c.length; i++) {
       const hi = i === c.length - 1 ? Math.max(h[i], px) : h[i];
@@ -322,18 +360,7 @@ async function fetchYahooMetrics(ticker) {
     );
 
     return {
-      ticker,
-      price: px,
-      prevPrice: prevPx,
-      ma5,
-      ma20,
-      ma50,
-      rsi,
-      atr14,
-      atrPct,
-      volRatio,
-      rightSideBottom,
-      structureBroken
+      ticker, price: px, prevPrice: prevPx, ma5, ma20, ma50, rsi, atr14, atrPct, volRatio, rightSideBottom, structureBroken
     };
   } catch (_) {
     return null;
