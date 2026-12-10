@@ -1,0 +1,16 @@
+name: Intraday Risk Guard (Hourly)
+
+on:
+  schedule:
+    # 美股盤中每小時整點自動執行風控巡檢（UTC 14:00~21:00 = 台北/澳門 22:00~05:00）
+    - cron: '0 14-21 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  intraday-risk-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Edge Live Risk Check
+        run: |
+          curl -s -X GET "https://us-stock-sim-bot.pages.dev/api/refresh?mode=live" \
+            -H "Authorization: Bearer 12345678"
