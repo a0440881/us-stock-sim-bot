@@ -33,7 +33,7 @@ export async function onRequest(context) {
     } catch (_) {}
   }
 
-  // 遠端召喚美國機房 GitHub Actions 執行每日 AI 推演（精準鎖定每日交易排程，排除盤中每小時巡檢）
+  // 遠端召喚美國機房 GitHub Actions 執行每日 AI 推演（鎖定 auto_trade.yml）
   if (body && body.action === "trigger_ai") {
     let ghPat = (env.GH_PAT || "").trim();
     if (!ghPat && env.SIM_KV) {
@@ -74,25 +74,16 @@ export async function onRequest(context) {
     const listData = await listRes.json();
     const workflows = listData.workflows || [];
 
-    // 精準尋找每日交易 AI 排程（排除盤中巡檢 intraday / guard）
-    const targetWf = workflows.find((w) => {
-      const p = String(w.path || "").toLowerCase();
-      const n = String(w.name || "").toLowerCase();
-      return (
-        !p.includes("intraday") &&
-        !p.includes("guard") &&
-        !n.includes("intraday") &&
-        !n.includes("guard") &&
-        (p.includes("daily") || p.includes("trade") || p.includes("main") || n.includes("daily") || n.includes("ai"))
-      );
-    });
+    const targetWf =
+      workflows.find((w) => String(w.path || "").toLowerCase().includes("auto_trade.yml")) ||
+      workflows.find((w) => String(w.path || "").toLowerCase().includes("daily")) ||
+      workflows[0];
 
     if (!targetWf) {
-      const names = workflows.map((w) => `${w.name} (${w.path})`).join(", ") || "無";
       return new Response(
         JSON.stringify({
           ok: false,
-          message: `目前僅偵測到：${names}。請確認每日排程 .yml 檔內有設定 workflow_dispatch: 觸發條件。`
+          message: `在 ${ghRepo} 找不到任何 Actions 排程，請確認排程檔內有設定 workflow_dispatch: 觸發條件。`
         }),
         { status: 404, headers: corsHeaders }
       );
@@ -111,7 +102,7 @@ export async function onRequest(context) {
       return new Response(
         JSON.stringify({
           ok: true,
-          message: `已成功遠端喚醒美國機房 AI 引擎（${targetWf.name}）！約 12 秒後重新整理即可看到最新推演。`
+          message: `已成功遠端喚醒美國機房 AI 引擎（${targetWf.path}）！約 15 秒後重新整理即可看到最新推演。`
         }),
         { status: 200, headers: corsHeaders }
       );
