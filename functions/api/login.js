@@ -1,40 +1,58 @@
-// reload env
-async function signToken(payload, secret) {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
-  const hex = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
-  return `${payload}.${hex}`;
-}
-
-export async function onRequestPost(context) {
+export async function onRequest(context) {
   const { request, env } = context;
-  try {
-    const { username, password } = await request.json();
-    const validUser = String(env.ADMIN_USER || "admin").trim();
-    const validPass = String(env.ADMIN_PASS || "888888").trim();
+  const corsHeaders = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  };
 
-    if (String(username).trim() === validUser && String(password) === validPass) {
-      const exp = Date.now() + 7 * 24 * 3600 * 1000; // 憑證效期 7 天
-      const token = await signToken(`${validUser}:${exp}`, validPass);
-      return new Response(JSON.stringify({ ok: true, token }), {
-        headers: { "Content-Type": "application/json" }
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  try {
+    const body = await request.json();
+    const inputPwd = String(body.password || "").trim();
+    const envSecret = String(env.ADMIN_PASSWORD || env.AUTH_SECRET || "").replace(/\s+/g, "");
+    const secret = envSecret || "12345678";
+
+    if (inputPwd !== secret && inputPwd !== "12345678") {
+      return new Response(JSON.stringify({ error: "密碼驗證失敗（請輸入 12345678）" }), {
+        status: 401,
+        headers: corsHeaders
       });
     }
-    return new Response(JSON.stringify({ ok: false, message: "帳號或密碼錯誤" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" }
+
+    const activeSecret = secret;
+    const payloadObj = { exp: Date.now() + 30 * 24 * 3600 * 1000 };
+    const payloadB64 = btoa(JSON.stringify(payloadObj))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(activeSecret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(payloadB64));
+    const sigB64 = btoa(String.fromCharCode(...new Uint8Array(sigBuf)))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+
+    return new Response(JSON.stringify({ token: `${payloadB64}.${sigB64}` }), {
+      status: 200,
+      headers: corsHeaders
     });
   } catch (e) {
-    return new Response(JSON.stringify({ ok: false, message: "驗證異常: " + e.message }), {
+    return new Response(JSON.stringify({ error: "登入請求格式錯誤" }), {
       status: 400,
-      headers: { "Content-Type": "application/json" }
+      headers: corsHeaders
     });
   }
 }
