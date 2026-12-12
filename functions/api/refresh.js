@@ -33,7 +33,7 @@ export async function onRequest(context) {
     } catch (_) {}
   }
 
-  // 遠端召喚美國機房 GitHub Actions 執行每日 AI 推演（鎖定 auto_trade.yml）
+  // 2. 遠端召喚美國機房 GitHub Actions 執行每日 AI 推演
   if (body && body.action === "trigger_ai") {
     let ghPat = (env.GH_PAT || "").trim();
     if (!ghPat && env.SIM_KV) {
@@ -58,14 +58,14 @@ export async function onRequest(context) {
       "User-Agent": "us-stock-sim-bot-edge"
     };
 
-    const listRes = await fetch(`https://api.github.com/repos/${ghRepo}/actions/workflows`, {
+    const listRes = await fetch(`[https://api.github.com/repos/$](https://api.github.com/repos/$){ghRepo}/actions/workflows`, {
       headers: ghHeaders
     });
     if (!listRes.ok) {
       return new Response(
         JSON.stringify({
           ok: false,
-          message: `無法讀取倉庫排程 (${listRes.status})，請確認 GH_PAT 已授權存取 ${ghRepo} 倉庫。`
+          message: `無法讀取倉庫排程 (${listRes.status})，請確認 GH_PAT 權限。`
         }),
         { status: 502, headers: corsHeaders }
       );
@@ -73,7 +73,6 @@ export async function onRequest(context) {
 
     const listData = await listRes.json();
     const workflows = listData.workflows || [];
-
     const targetWf =
       workflows.find((w) => String(w.path || "").toLowerCase().includes("auto_trade.yml")) ||
       workflows.find((w) => String(w.path || "").toLowerCase().includes("daily")) ||
@@ -81,16 +80,13 @@ export async function onRequest(context) {
 
     if (!targetWf) {
       return new Response(
-        JSON.stringify({
-          ok: false,
-          message: `在 ${ghRepo} 找不到任何 Actions 排程，請確認排程檔內有設定 workflow_dispatch: 觸發條件。`
-        }),
+        JSON.stringify({ ok: false, message: "找不到可執行的 AI 排程檔。" }),
         { status: 404, headers: corsHeaders }
       );
     }
 
     const ghRes = await fetch(
-      `https://api.github.com/repos/${ghRepo}/actions/workflows/${targetWf.id}/dispatches`,
+      `[https://api.github.com/repos/$](https://api.github.com/repos/$){ghRepo}/actions/workflows/${targetWf.id}/dispatches`,
       {
         method: "POST",
         headers: ghHeaders,
@@ -102,26 +98,22 @@ export async function onRequest(context) {
       return new Response(
         JSON.stringify({
           ok: true,
-          message: `已成功遠端喚醒美國機房 AI 引擎（${targetWf.path}）！約 15 秒後重新整理即可看到最新推演。`
+          message: `已喚醒美國機房 AI 引擎（${targetWf.path}），系統正自動輪詢更新中...`
         }),
         { status: 200, headers: corsHeaders }
       );
     }
     const errTxt = await ghRes.text();
     return new Response(
-      JSON.stringify({
-        ok: false,
-        message: `觸發失敗 (${ghRes.status})：請確認 GH_PAT 的 Actions 權限設為 Read and write。${errTxt.slice(0, 80)}`
-      }),
+      JSON.stringify({ ok: false, message: `觸發失敗 (${ghRes.status}): ${errTxt.slice(0, 80)}` }),
       { status: 502, headers: corsHeaders }
     );
   }
 
-  // 2. 取得台北/澳門 (UTC+8) 今日日期
+  // 3. 讀取 KV 雲端狀態
   const nowUtc8 = new Date(Date.now() + 8 * 3600 * 1000);
   const todayStr = nowUtc8.toISOString().slice(0, 10);
 
-  // 3. 讀取 KV 雲端狀態
   let db = null;
   if (env.SIM_KV) {
     try {
@@ -129,7 +121,6 @@ export async function onRequest(context) {
       if (rawKv) db = JSON.parse(rawKv);
     } catch (_) {}
   }
-
   if (!db) {
     try {
       const originUrl = new URL(request.url);
@@ -137,9 +128,78 @@ export async function onRequest(context) {
       if (staticRes.ok) db = await staticRes.json();
     } catch (_) {}
   }
-
   if (!db) {
     db = { cash: 100000.0, navHistory: [], positions: [], trades: [], watchlist: [] };
+  }
+
+  // 4. 手動一鍵市價平倉（優化 3）
+  if (body && body.action === "manual_sell" && body.ticker) {
+    const targetTk = String(body.ticker).toUpperCase().trim();
+    const posList = Array.isArray(db.positions) ? [...db.positions] : [];
+    const idx = posList.findIndex((p) => String(p.ticker).toUpperCase() === targetTk);
+    if (idx === -1) {
+      return new Response(
+        JSON.stringify({ ok: false, message: `找不到 ${targetTk} 的持倉紀錄，可能已平倉。` }),
+        { status: 404, headers: corsHeaders }
+      );
+    }
+
+    const targetPos = posList[idx];
+    const liveM = await fetchYahooMetrics(targetTk);
+    const sellPx = liveM ? liveM.price : Number(targetPos.currentPrice);
+    const shares = Number(targetPos.shares);
+    const cost = Number(targetPos.avgCost);
+    const realizedPnl = round2((sellPx - cost) * shares);
+
+    posList.splice(idx, 1);
+    const nextCash = round2(Number(db.cash || 0) + shares * sellPx);
+    const nextTrades = [
+      {
+        date: todayStr,
+        action: "SELL",
+        ticker: targetTk,
+        shares,
+        price: sellPx,
+        pnl: realizedPnl,
+        note: "[手動平倉] 戰情室一鍵市價出清（啟動3日冷卻期）"
+      },
+      ...(db.trades || [])
+    ].slice(0, 60);
+
+    const nextWatchlist = (db.watchlist || []).map((w) =>
+      String(w.ticker).toUpperCase() === targetTk
+        ? { ...w, status: "WATCH", inCooldown: true, price: sellPx }
+        : w
+    );
+
+    const nextNav = round2(nextCash + posList.reduce((acc, p) => acc + p.shares * p.currentPrice, 0));
+    const prevHist = (db.navHistory || []).filter((h) => h.date !== todayStr);
+    const lastSpy = prevHist.length ? prevHist[prevHist.length - 1].spyNav || 100000.0 : 100000.0;
+    const updatedHist = [...prevHist, { date: todayStr, nav: nextNav, spyNav: lastSpy }].slice(-90);
+
+    const nextState = {
+      ...db,
+      lastUpdated: `${todayStr} (手動市價平倉 ${targetTk})`,
+      cash: nextCash,
+      nav: nextNav,
+      positions: posList,
+      trades: nextTrades,
+      watchlist: nextWatchlist,
+      navHistory: updatedHist
+    };
+
+    if (env.SIM_KV) {
+      await env.SIM_KV.put("LATEST_STATE", JSON.stringify(nextState));
+    }
+
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        message: `已成功市價平倉 ${targetTk}（${shares}股 @ $${sellPx}，損益 ${realizedPnl >= 0 ? "+" : ""}$${realizedPnl}）`,
+        state: nextState
+      }),
+      { status: 200, headers: corsHeaders }
+    );
   }
 
   const urlObj = new URL(request.url);
@@ -147,7 +207,7 @@ export async function onRequest(context) {
     return new Response(JSON.stringify(db), { status: 200, headers: corsHeaders });
   }
 
-  // 4. 計算 3 日冷卻期禁買名單
+  // 5. 計算 3 日冷卻期與盤中即時行情同步
   const todayMs = Date.parse(`${todayStr}T00:00:00Z`);
   const cooldownSet = new Set();
   for (const t of db.trades || []) {
@@ -157,7 +217,6 @@ export async function onRequest(context) {
     }
   }
 
-  // 5. 抓取即時行情（不呼叫 Gemini）
   const heldTickers = (db.positions || []).map((p) => p.ticker);
   const watchTickers = (db.watchlist || []).map((w) => w.ticker);
   const allTickers = [...new Set(["SPY", "QQQ", ...heldTickers, ...watchTickers])];
@@ -200,7 +259,6 @@ export async function onRequest(context) {
     };
   });
 
-  // 6. 盤中即時持倉結算（硬停損 -7% / 移動停利 +12% 回撤 5% / 結構破位平倉）
   let cash = Number(db.cash || 100000.0);
   const trades = Array.isArray(db.trades) ? [...db.trades] : [];
   const finalPositions = [];
@@ -261,17 +319,6 @@ export async function onRequest(context) {
   }));
   const updatedHist = [...normPrev, { date: todayStr, nav, spyNav }].slice(-90);
 
-  const preservedReview =
-    db.weeklyReview && !String(db.weeklyReview.summary || "").includes("User location is not supported")
-      ? db.weeklyReview
-      : {
-          weekLabel: `等待雲端 AI 排程 (${todayStr})`,
-          summary: "即時行情與風控已更新；犀牛哥 AI 深度覆盤由美國雲端引擎每日自動同步。",
-          goodDecisions: ["嚴守右側止跌確認、3日冷卻期與ATR波動率倉位控制"],
-          badDecisions: ["無"],
-          improvements: ["可點擊上方「召喚美國 AI」按鈕即時觸發推演"]
-        };
-
   const nextState = {
     ...db,
     lastUpdated: `${todayStr} (盤中即時行情同步)`,
@@ -281,11 +328,11 @@ export async function onRequest(context) {
       : "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）",
     spyBasePrice: spyBase,
     cash,
+    nav,
     watchlist: updatedWatchlist,
     positions: finalPositions,
-    trades: trades.slice(0, 50),
-    navHistory: updatedHist,
-    weeklyReview: preservedReview
+    trades: trades.slice(0, 60),
+    navHistory: updatedHist
   };
 
   if (env.SIM_KV) {
@@ -332,7 +379,7 @@ async function verifySessionToken(token, secret) {
 
 async function fetchYahooMetrics(ticker) {
   try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=6mo&interval=1d`;
+    const url = `[https://query1.finance.yahoo.com/v8/finance/chart/$](https://query1.finance.yahoo.com/v8/finance/chart/$){encodeURIComponent(ticker)}?range=6mo&interval=1d`;
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!res.ok) return null;
     const json = await res.json();
