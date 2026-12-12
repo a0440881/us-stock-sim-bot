@@ -1,202 +1,375 @@
 {
-  "lastUpdated": "2026-12-09 (美國AI雲端同步)",
+  "date": "2026-12-12",
+  "lastUpdated": "2026-12-12 22:32:07 (美國雲端AI推演完成)",
   "macroBullish": false,
   "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）",
   "spyBasePrice": 721.14,
-  "cash": 10677.9,
+  "cash": 91993.62,
+  "nav": 97606.42,
+  "spyReturn": -2.2,
+  "alphaReturn": -0.2,
+  "navHistory": [
+    {
+      "date": "2026-12-08",
+      "nav": 100000,
+      "spyNav": 100000
+    },
+    {
+      "date": "2026-12-09",
+      "nav": 100346.78,
+      "spyNav": 100582.41
+    },
+    {
+      "date": "2026-12-10",
+      "nav": 99727.44,
+      "spyNav": 99453.64
+    },
+    {
+      "date": "2026-12-11",
+      "nav": 97606.42,
+      "spyNav": 97581.61
+    },
+    {
+      "date": "2026-12-12",
+      "nav": 97606.42,
+      "spyNav": 97802.09
+    }
+  ],
   "watchlist": [
     {
-      "ticker": "LLY",
-      "price": 1420.56,
-      "prevPrice": 1424.1,
-      "ma5": 1417.64,
-      "ma20": 1403.15,
-      "ma50": 1324.69,
-      "rsi": 58.2,
-      "atr14": 37.32,
-      "atrPct": 2.63,
-      "volRatio": 0.15,
-      "rightSideBottom": false,
-      "structureBroken": false,
-      "inCooldown": false,
+      "ticker": "AVGO",
+      "name": "AVGO",
       "status": "HOLD",
-      "reason": "量比0.15x・波動2.63%"
-    },
-    {
-      "ticker": "AMZN",
-      "price": 258.65,
-      "prevPrice": 259.43,
-      "ma5": 257.33,
-      "ma20": 258.22,
-      "ma50": 256.42,
-      "rsi": 43.7,
-      "atr14": 9.44,
-      "atrPct": 3.65,
-      "volRatio": 0.13,
-      "rightSideBottom": false,
-      "structureBroken": false,
-      "inCooldown": false,
-      "status": "HOLD",
-      "reason": "量比0.13x・波動3.65%"
-    },
-    {
-      "ticker": "META",
-      "price": 655.77,
-      "prevPrice": 660.62,
-      "ma5": 644.04,
-      "ma20": 624.35,
-      "ma50": 656.88,
-      "rsi": 58.9,
-      "atr14": 26.6,
-      "atrPct": 4.06,
-      "volRatio": 0.16,
-      "rightSideBottom": false,
-      "structureBroken": false,
-      "inCooldown": false,
-      "status": "WATCH",
-      "reason": "量比0.16x・波動4.06%"
-    },
-    {
-      "ticker": "PLTR",
-      "price": 186.68,
-      "prevPrice": 184.42,
-      "ma5": 181.67,
-      "ma20": 169.01,
-      "ma50": 181.4,
-      "rsi": 69.6,
-      "atr14": 9.32,
-      "atrPct": 4.99,
-      "volRatio": 0.23,
+      "price": 350.8,
+      "rsi": 66.28,
+      "volRatio": 1.89,
+      "atrPct": 5.21,
       "rightSideBottom": true,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "HOLD",
-      "reason": "右側站穩5MA不破前低(ATR 4.99%)"
-    },
-    {
-      "ticker": "AAPL",
-      "price": 352.72,
-      "prevPrice": 354.05,
-      "ma5": 349.79,
-      "ma20": 351.9,
-      "ma50": 345.64,
-      "rsi": 50.3,
-      "atr14": 7.32,
-      "atrPct": 2.08,
-      "volRatio": 0.13,
-      "rightSideBottom": false,
-      "structureBroken": false,
-      "inCooldown": false,
-      "status": "HOLD",
-      "reason": "量比0.13x・波動2.08%"
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
     },
     {
       "ticker": "NVDA",
-      "price": 132.85,
-      "prevPrice": 129.86,
-      "ma5": 136.59,
-      "ma20": 150.05,
-      "ma50": 188.96,
-      "rsi": 42.3,
-      "atr14": 12.72,
-      "atrPct": 9.57,
-      "volRatio": 0.24,
+      "name": "NVDA",
+      "status": "WATCH",
+      "price": 127.53,
+      "rsi": 51.09,
+      "volRatio": 0.74,
+      "atrPct": 8.83,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
-      "status": "WATCH",
-      "reason": "[犀牛策略] 量比過低且位於MA50下方，暫不執行買入。"
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
     },
     {
-      "ticker": "AVGO",
-      "price": 314.86,
-      "prevPrice": 312.04,
-      "ma5": 319.68,
-      "ma20": 328.47,
-      "ma50": 335.0,
-      "rsi": 37.5,
-      "atr14": 18.68,
-      "atrPct": 5.93,
-      "volRatio": 0.18,
+      "ticker": "TSM",
+      "name": "TSM",
+      "status": "WATCH",
+      "price": 330.97,
+      "rsi": 53.68,
+      "volRatio": 0.76,
+      "atrPct": 5.9,
       "rightSideBottom": false,
       "structureBroken": false,
       "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "AMD",
+      "name": "AMD",
       "status": "WATCH",
-      "reason": "[犀牛策略] rsi偏弱且結構尚未右側轉強，持續觀望。"
+      "price": 420.28,
+      "rsi": 49.33,
+      "volRatio": 0.63,
+      "atrPct": 8.09,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "QCOM",
+      "name": "QCOM",
+      "status": "WATCH",
+      "price": 155.65,
+      "rsi": 54.26,
+      "volRatio": 0.64,
+      "atrPct": 5.22,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "ARM",
+      "name": "ARM",
+      "status": "WATCH",
+      "price": 156.95,
+      "rsi": 52.02,
+      "volRatio": 0.65,
+      "atrPct": 8.69,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "MU",
+      "name": "MU",
+      "status": "AVOID",
+      "price": 756.75,
+      "rsi": 62.48,
+      "volRatio": 1.16,
+      "atrPct": 8.66,
+      "rightSideBottom": true,
+      "structureBroken": true,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "SNPS",
+      "name": "SNPS",
+      "status": "AVOID",
+      "price": 435.0,
+      "rsi": 59.74,
+      "volRatio": 1.36,
+      "atrPct": 4.77,
+      "rightSideBottom": false,
+      "structureBroken": true,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "CDNS",
+      "name": "CDNS",
+      "status": "WATCH",
+      "price": 300.29,
+      "rsi": 58.49,
+      "volRatio": 1.0,
+      "atrPct": 4.65,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "MSFT",
+      "name": "MSFT",
+      "status": "AVOID",
+      "price": 439.91,
+      "rsi": 32.79,
+      "volRatio": 0.99,
+      "atrPct": 3.56,
+      "rightSideBottom": false,
+      "structureBroken": true,
+      "inCooldown": true,
+      "nearEarnings": false,
+      "reason": "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
     },
     {
       "ticker": "GOOGL",
-      "price": 282.68,
-      "prevPrice": 284.55,
-      "ma5": 286.42,
-      "ma20": 285.01,
-      "ma50": 307.9,
-      "rsi": 50.1,
-      "atr14": 11.58,
-      "atrPct": 4.1,
-      "volRatio": 0.24,
+      "name": "GOOGL",
+      "status": "AVOID",
+      "price": 268.85,
+      "rsi": 52.12,
+      "volRatio": 1.21,
+      "atrPct": 3.86,
       "rightSideBottom": false,
       "structureBroken": true,
       "inCooldown": false,
-      "status": "AVOID",
-      "reason": "關鍵支撐破位，結構失效"
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
     },
     {
-      "ticker": "ADBE",
-      "price": 211.88,
-      "prevPrice": 220.58,
-      "ma5": 216.76,
-      "ma20": 227.31,
-      "ma50": 238.49,
-      "rsi": 38.3,
-      "atr14": 8.68,
-      "atrPct": 4.1,
-      "volRatio": 0.56,
+      "ticker": "AAPL",
+      "name": "AAPL",
+      "status": "AVOID",
+      "price": 338.65,
+      "rsi": 46.26,
+      "volRatio": 0.99,
+      "atrPct": 2.08,
+      "rightSideBottom": false,
+      "structureBroken": true,
+      "inCooldown": true,
+      "nearEarnings": false,
+      "reason": "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
+    },
+    {
+      "ticker": "TSLA",
+      "name": "TSLA",
+      "status": "WATCH",
+      "price": 349.17,
+      "rsi": 51.0,
+      "volRatio": 0.89,
+      "atrPct": 6.0,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "ISRG",
+      "name": "ISRG",
+      "status": "AVOID",
+      "price": 402.67,
+      "rsi": 51.67,
+      "volRatio": 1.46,
+      "atrPct": 3.47,
       "rightSideBottom": false,
       "structureBroken": true,
       "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
+    },
+    {
+      "ticker": "PLTR",
+      "name": "PLTR",
+      "status": "WATCH",
+      "price": 179.83,
+      "rsi": 74.68,
+      "volRatio": 0.94,
+      "atrPct": 4.98,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": true,
+      "nearEarnings": false,
+      "reason": "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
+    },
+    {
+      "ticker": "META",
+      "name": "META",
+      "status": "WATCH",
+      "price": 687.34,
+      "rsi": 80.24,
+      "volRatio": 1.52,
+      "atrPct": 3.96,
+      "rightSideBottom": true,
+      "structureBroken": false,
+      "inCooldown": true,
+      "nearEarnings": false,
+      "reason": "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
+    },
+    {
+      "ticker": "AMZN",
+      "name": "AMZN",
+      "status": "WATCH",
+      "price": 252.39,
+      "rsi": 54.46,
+      "volRatio": 0.85,
+      "atrPct": 3.38,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": true,
+      "nearEarnings": false,
+      "reason": "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
+    },
+    {
+      "ticker": "BAC",
+      "name": "BAC",
       "status": "AVOID",
-      "reason": "關鍵支撐破位，結構失效"
+      "price": 45.33,
+      "rsi": 37.57,
+      "volRatio": 1.37,
+      "atrPct": 2.34,
+      "rightSideBottom": false,
+      "structureBroken": true,
+      "inCooldown": true,
+      "nearEarnings": false,
+      "reason": "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
+    },
+    {
+      "ticker": "KO",
+      "name": "KO",
+      "status": "WATCH",
+      "price": 94.18,
+      "rsi": 40.42,
+      "volRatio": 0.74,
+      "atrPct": 1.78,
+      "rightSideBottom": false,
+      "structureBroken": false,
+      "inCooldown": false,
+      "nearEarnings": false,
+      "reason": "持續觀察量價結構與均線支撐。"
     }
   ],
   "positions": [
     {
-      "ticker": "LLY",
-      "shares": 14,
-      "avgCost": 1428.54,
-      "currentPrice": 1420.56,
-      "highestPrice": 1428.54
-    },
-    {
-      "ticker": "AMZN",
-      "shares": 77,
-      "avgCost": 259.43,
-      "currentPrice": 258.65,
-      "highestPrice": 259.43
-    },
-    {
-      "ticker": "META",
-      "shares": 30,
-      "avgCost": 660.62,
-      "currentPrice": 655.77,
-      "highestPrice": 660.62
-    },
-    {
-      "ticker": "PLTR",
-      "shares": 109,
-      "avgCost": 184.42,
-      "currentPrice": 186.68,
-      "highestPrice": 188.32
-    },
-    {
-      "ticker": "AAPL",
-      "shares": 28,
-      "avgCost": 352.79,
-      "currentPrice": 352.72,
-      "highestPrice": 352.79
+      "ticker": "AVGO",
+      "shares": 16,
+      "avgCost": 350.8,
+      "currentPrice": 350.8,
+      "highestPrice": 350.8,
+      "stopLoss": 326.24,
+      "trailingTrigger": 392.9,
+      "atrPct": 5.21
     }
   ],
   "trades": [
+    {
+      "date": "2026-12-12",
+      "action": "BUY",
+      "ticker": "AVGO",
+      "shares": 16,
+      "price": 350.8,
+      "pnl": 0.0,
+      "note": "[犀牛策略] 右側放量止跌站穩均線，符合犀牛哥進場條件。（ATR動態上限 5.8%）"
+    },
+    {
+      "date": "2026-12-11",
+      "action": "SELL",
+      "ticker": "PLTR",
+      "shares": 109,
+      "price": 173.9,
+      "pnl": -1146.68,
+      "note": "[犀牛策略] 關鍵結構破位主動平倉"
+    },
+    {
+      "date": "2026-12-11",
+      "action": "SELL",
+      "ticker": "AAPL",
+      "shares": 28,
+      "price": 344.87,
+      "pnl": -221.76,
+      "note": "[犀牛策略] 關鍵結構破位主動平倉"
+    },
+    {
+      "date": "2026-12-11",
+      "action": "SELL",
+      "ticker": "AMZN",
+      "shares": 77,
+      "price": 251.68,
+      "pnl": -596.75,
+      "note": "[犀牛策略] 關鍵結構破位主動平倉"
+    },
+    {
+      "date": "2026-12-11",
+      "action": "SELL",
+      "ticker": "LLY",
+      "shares": 14,
+      "price": 1385.9,
+      "pnl": -596.96,
+      "note": "[犀牛策略] 關鍵結構破位主動平倉"
+    },
+    {
+      "date": "2026-12-10",
+      "action": "SELL",
+      "ticker": "META",
+      "shares": 30,
+      "price": 651.17,
+      "pnl": -283.5,
+      "note": "[犀牛策略] 關鍵結構破位主動平倉"
+    },
     {
       "date": "2026-12-09",
       "action": "SELL",
@@ -315,29 +488,19 @@
       "note": "[AI] RSI(23.4)嚴重超賣，均線下行空間有限，分批進場。"
     }
   ],
-  "navHistory": [
-    {
-      "date": "2026-12-08",
-      "nav": 100000,
-      "spyNav": 100000
-    },
-    {
-      "date": "2026-12-09",
-      "nav": 100379.17,
-      "spyNav": 100572.7
-    }
-  ],
   "weeklyReview": {
-    "weekLabel": "犀牛哥AI推演 (2026-12-09)",
-    "summary": "震盪防禦格局下，大盤承壓於MA20下方，個股成交量能低迷，風險優先於進場。",
+    "weekLabel": "犀牛哥AI推演 (2026-12-12)",
+    "summary": "市場震盪，資金避險情緒濃。堅持右側交易原則，嚴格執行結構破位止損，專注半導體與基礎建設龍頭。",
     "goodDecisions": [
-      "嚴守現金水位，未在量能不足時盲目擴張持倉。"
+      "精準執行AVGO右側止跌佈局",
+      "嚴格迴避結構破位的MU與SNPS"
     ],
     "badDecisions": [
-      "部分個股如META、AMZN若隨大盤跌破趨勢線，應果斷設定停損點。"
+      "市場整體量能低迷，部分標的等待時間成本較高"
     ],
     "improvements": [
-      "需持續監控成交量比，僅在放量突破或右側確認時執行買入策略。"
+      "增加對於低量比環境下的波段持倉耐受力測試",
+      "強化資金配置在具備AI算力護城河標的"
     ]
   }
 }
