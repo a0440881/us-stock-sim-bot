@@ -1,6 +1,6 @@
 {
   "date": "2026-12-12",
-  "lastUpdated": "2026-12-12 22:32:07 (美國雲端AI推演完成)",
+  "lastUpdated": "2026-12-12 22:36:14 (美國雲端AI推演完成)",
   "macroBullish": false,
   "macroText": "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）",
   "spyBasePrice": 721.14,
@@ -322,7 +322,7 @@
       "ticker": "AVGO",
       "shares": 16,
       "price": 350.8,
-      "pnl": 0.0,
+      "pnl": 0,
       "note": "[犀牛策略] 右側放量止跌站穩均線，符合犀牛哥進場條件。（ATR動態上限 5.8%）"
     },
     {
