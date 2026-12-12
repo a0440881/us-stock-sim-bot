@@ -10,19 +10,19 @@ from google import genai
 from google.genai import types
 
 # ==========================================
-# 環境變數與系統常數設定
+# 環境變數與純美股個股池（嚴禁 ETF / 期權）
 # ==========================================
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 CF_ACCOUNT_ID = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_KV_NAMESPACE_ID = os.environ.get("CF_KV_NAMESPACE_ID", "").strip()
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
 
-DEFAULT_UNIVERSE = [
-    "NVDA", "MSFT", "GOOGL", "AAPL", "TSLA",
-    "MU", "ISRG", "PLTR", "META", "AMZN", "BAC", "KO"
+# 犀牛哥主敘事核心個股池（純美股現貨個股，不含任何 ETF）
+RHINO_STOCK_UNIVERSE = [
+    "NVDA", "MSFT", "AVGO", "META", "AMZN", "GOOGL", "AAPL",
+    "PLTR", "CRM", "NOW", "ISRG", "LLY", "MU", "TSLA", "NFLX"
 ]
 
-# 備援模型清單（優先低延遲高可用模型，避免單一節點 503 塞車）
 GEMINI_MODELS = [
     "gemini-2.5-flash",
     "gemini-2.5-pro",
@@ -52,10 +52,9 @@ def load_state_from_kv():
         try:
             res = requests.get(url, headers=headers, timeout=15)
             if res.status_code == 200 and res.text:
-                print("成功從 Cloudflare KV 讀取最新狀態")
                 return json.loads(res.text)
         except Exception as e:
-            print(f"讀取 Cloudflare KV 異常，改讀本地備份: {e}")
+            print(f"讀取 Cloudflare KV 異常: {e}")
 
     for path in ["public/data.json", "data.json"]:
         if os.path.exists(path):
@@ -91,35 +90,28 @@ def save_state_to_kv_and_file(state):
             res = requests.put(url, headers=headers, data=payload_str.encode("utf-8"), timeout=20)
             if res.status_code in (200, 201):
                 print("Cloudflare KV 寫入成功")
-            else:
-                print(f"Cloudflare KV 寫入失敗 ({res.status_code}): {res.text[:150]}")
         except Exception as e:
             print(f"Cloudflare KV 連線錯誤: {e}")
 
 
 # ==========================================
-# 行情、技術指標與財報日避險護盾
+# 行情、均線結構與財報日護盾
 # ==========================================
 def check_earnings_within_days(ticker_obj, threshold_days=2):
-    """檢查距離下一次財報公布是否 <= 2 個交易日"""
     try:
         cal = ticker_obj.calendar
         next_date = None
-        if isinstance(cal, dict) and "Earnings Date" in cal:
-            ed_list = cal["Earnings Date"]
-            if ed_list:
-                next_date = ed_list[0]
-        elif isinstance(cal, pd.DataFrame) and not cal.empty:
-            if "Earnings Date" in cal.index:
-                next_date = cal.loc["Earnings Date"].iloc[0]
+        if isinstance(cal, dict) and "Earnings Date" in cal and cal["Earnings Date"]:
+            next_date = cal["Earnings Date"][0]
+        elif isinstance(cal, pd.DataFrame) and not cal.empty and "Earnings Date" in cal.index:
+            next_date = cal.loc["Earnings Date"].iloc[0]
 
         if next_date is not None:
             if hasattr(next_date, "date"):
                 next_date = next_date.date()
             elif isinstance(next_date, str):
                 next_date = datetime.date.fromisoformat(next_date[:10])
-            today_d = datetime.date.today()
-            diff = (next_date - today_d).days
+            diff = (next_date - datetime.date.today()).days
             if 0 <= diff <= threshold_days + 1:
                 return True, str(next_date)
     except Exception:
@@ -131,7 +123,7 @@ def fetch_stock_metrics(ticker):
     try:
         tk = yf.Ticker(ticker)
         hist = tk.history(period="6mo", interval="1d", auto_adjust=True)
-        if hist is None or len(hist) < 50:
+        if hist is None or len(hist) < 55:
             return None
 
         c = hist["Close"].dropna().tolist()
@@ -146,6 +138,7 @@ def fetch_stock_metrics(ticker):
 
         ma5 = round2(sum(c[-5:]) / 5)
         prev_ma5 = round2(sum(c[-6:-1]) / 5)
+        ma10 = round2(sum(c[-10:]) / 10)
         ma20 = round2(sum(c[-20:]) / 20)
         ma50 = round2(sum(c[-50:]) / 50)
 
@@ -161,14 +154,16 @@ def fetch_stock_metrics(ticker):
         avg_vol20 = (sum(v[-21:-1]) / 20.0) if len(v) >= 21 else max(1.0, sum(v) / len(v))
         vol_ratio = round2(v[-1] / max(1.0, avg_vol20))
 
-        tr_list = []
-        for i in range(len(c) - 14, len(c)):
-            tr = max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1]))
-            tr_list.append(tr)
+        tr_list = [max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1])) for i in range(len(c) - 14, len(c))]
         atr14 = round2(sum(tr_list) / 14.0)
         atr_pct = round2((atr14 / px) * 100.0) if px > 0 else 2.5
 
-        right_side_bottom = bool(px > ma5 and px > prev_px and cur_low >= prev_low * 0.995)
+        # 犀牛哥多頭結構：價格 > MA20 > MA50，且連續 2 日站穩 5MA + 放量確認
+        bull_trend = bool(px > ma20 and ma20 > ma50)
+        two_day_above_ma5 = bool(px > ma5 and prev_px >= prev_ma5 and cur_low >= prev_low * 0.995)
+        right_side_confirm = bool(bull_trend and two_day_above_ma5 and vol_ratio >= 1.20 and 50 <= rsi <= 68)
+
+        # 結構破位條件：帶量跌破 20MA 且 5MA 拐頭向下，或放量跌破 50MA
         structure_broken = bool(
             (px < ma20 and ma5 < prev_ma5 and px < prev_low) or (px < ma50 and vol_ratio >= 1.1)
         )
@@ -182,13 +177,15 @@ def fetch_stock_metrics(ticker):
             "price": px,
             "prevPrice": prev_px,
             "ma5": ma5,
+            "ma10": ma10,
             "ma20": ma20,
             "ma50": ma50,
             "rsi": rsi,
             "atr14": atr14,
             "atrPct": atr_pct,
             "volRatio": vol_ratio,
-            "rightSideBottom": right_side_bottom,
+            "bullTrend": bull_trend,
+            "rightSideBottom": right_side_confirm,
             "structureBroken": structure_broken,
             "nearEarnings": near_earnings,
             "earningsDate": earnings_date
@@ -199,53 +196,51 @@ def fetch_stock_metrics(ticker):
 
 
 # ==========================================
-# Gemini AI 犀牛哥策略決策引擎（含防 503 多模型備援）
+# Gemini AI 犀牛哥選股與覆盤引擎
 # ==========================================
-def run_gemini_strategy(macro_bull, market_snapshot, positions, cooldown_list):
+def run_gemini_rhino_analysis(macro_bull, market_snapshot, positions, cooldown_list):
     if not GEMINI_API_KEY:
-        print("未設定 GEMINI_API_KEY，改用量化規則備援")
         return None
 
     client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = f"""
-你是一位嚴格遵守「犀牛哥交易哲學」的美股現貨量化基金經理人（嚴禁期權與槓桿ETF）。
-今日大盤環境：{"多頭進攻環境（SPY/QQQ站穩20MA，基礎上限20%）" if macro_bull else "震盪防禦環境（SPY/QQQ承壓，基礎上限10%）"}
+你是嚴格執行「美股犀牛哥實戰交易哲學」的純美股現貨投資總監（只買個股，嚴禁任何ETF、期權與槓桿商品）。
+今日大盤總閘門狀態：{"🟢 多頭進攻環境（SPY與QQQ雙雙站穩20MA，允許精選主敘事龍頭開倉）" if macro_bull else "🔴 震盪防禦模式（SPY或QQQ跌破20MA，啟動『只賣不買』空倉防禦鐵律，嚴禁新開倉）"}
 3日冷卻期禁買名單：{cooldown_list}
-目前持倉：{json.dumps(positions, ensure_ascii=False)}
-最新美股技術面與財報護盾快照：{json.dumps(market_snapshot, ensure_ascii=False)}
+目前持倉明細：{json.dumps(positions, ensure_ascii=False)}
+純美股核心觀察池快照：{json.dumps(market_snapshot, ensure_ascii=False)}
 
-請嚴格遵守以下鐵律輸出純 JSON（不要包含 Markdown 標記）：
-1. 凡 nearEarnings 為 true（距離財報 <= 2天）、或 inCooldown 為 true 者，嚴禁評級為 BUY，必須列為 WATCH 或 AVOID。
-2. 凡 structureBroken 為 true 者，列為 AVOID。
-3. 僅有同時具備主敘事、rightSideBottom 為 true 且 volRatio >= 1.05 的強勢股才可列為 BUY。
-4. 輸出格式必須包含：
+請嚴格遵守以下犀牛哥鐵律輸出純 JSON（不要包含 Markdown 標記）：
+1. 若大盤為「🔴 震盪防禦模式」，所有未持有標的嚴禁標記為 BUY，只能列為 WATCH、DIP 或 AVOID。
+2. 即使大盤為多頭，只有同時符合「主敘事龍頭 + rightSideBottom為true（連續2日站穩5MA、多頭排列且量比>=1.2）」且無財報風險（nearEarnings=false）、無冷卻期（inCooldown=false）的個股才可標記為 BUY。
+3. 絕不抄底下跌趨勢股（bullTrend=false 的股票禁止買進，跌破支撐一律 AVOID）。
+4. 輸出格式：
 {{
   "decisions": [
     {{
       "ticker": "代碼",
       "name": "英文全名",
       "status": "BUY | HOLD | WATCH | DIP | AVOID",
-      "reason": "繁體中文犀牛哥一句話點評"
+      "reason": "繁體中文犀牛哥結構與主敘事點評"
     }}
   ],
   "weeklyReview": {{
     "weekLabel": "犀牛哥AI推演 ({get_utc8_today()[0]})",
-    "summary": "大盤結構與今日操作總結（80字內）",
-    "goodDecisions": ["做得好的決策1", "做得好的決策2"],
-    "badDecisions": ["需警惕的風險或失誤"],
-    "improvements": ["具體風控執行建議1", "具體風控執行建議2"]
+    "summary": "大盤結構、主敘事輪動與今日風控執行總結（85字內）",
+    "goodDecisions": ["做得好的風控或選股決策"],
+    "badDecisions": ["需警惕的盤面風險或操作檢討"],
+    "improvements": ["下一個交易日具體紀律執行重點"]
   }}
 }}
 """
 
     for model_name in GEMINI_MODELS:
         try:
-            print(f"正在呼叫美國機房 Gemini 模型: {model_name} ...")
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
                 config=types.GenerateContentConfig(
-                    temperature=0.2,
+                    temperature=0.15,
                     response_mime_type="application/json",
                     http_options={"timeout": 25000}
                 )
@@ -255,23 +250,21 @@ def run_gemini_strategy(macro_bull, market_snapshot, positions, cooldown_list):
                 raw_text = raw_text.strip("`").replace("json\n", "", 1).strip()
             parsed = json.loads(raw_text)
             if isinstance(parsed, dict) and "decisions" in parsed:
-                print(f"模型 {model_name} 推演成功！")
                 return parsed
         except Exception as e:
-            print(f"模型切換備援: [{model_name}] {e}")
+            print(f"模型切換備援 [{model_name}]: {e}")
             time.sleep(1)
 
     return None
 
 
 # ==========================================
-# 主執行流程
+# 主執行引擎（含 +6% 保本、+12% 減半鎖利與大盤總開關）
 # ==========================================
 def main():
     today_str, now_ts = get_utc8_today()
     db = load_state_from_kv()
 
-    # 1. 計算 3 日冷卻期禁買名單
     today_dt = datetime.date.fromisoformat(today_str)
     cooldown_set = set()
     for t in db.get("trades", []):
@@ -283,10 +276,9 @@ def main():
             except Exception:
                 pass
 
-    # 2. 抓取全市場指標
-    held_tickers = [p["ticker"] for p in db.get("positions", [])]
-    watch_tickers = [w["ticker"] for w in db.get("watchlist", [])]
-    all_tickers = list(dict.fromkeys(["SPY", "QQQ"] + held_tickers + watch_tickers + DEFAULT_UNIVERSE))
+    # 只抓取 SPY/QQQ 作為大盤氣象站，交易標的僅限純美股個股
+    held_tickers = [p["ticker"] for p in db.get("positions", []) if p["ticker"] not in ("SPY", "QQQ")]
+    all_tickers = list(dict.fromkeys(["SPY", "QQQ"] + held_tickers + RHINO_STOCK_UNIVERSE))
 
     qmap = {}
     for tk in all_tickers:
@@ -297,31 +289,44 @@ def main():
 
     spy_m = qmap.get("SPY")
     qqq_m = qmap.get("QQQ")
+    # 大盤總開關：SPY 與 QQQ 必須雙雙站穩 20MA 才允許開新倉
     macro_bull = bool(spy_m and qqq_m and spy_m["price"] > spy_m["ma20"] and qqq_m["price"] > qqq_m["ma20"])
-    base_cap_pct = 0.20 if macro_bull else 0.10
+    base_cap_pct = 0.20 if macro_bull else 0.0
 
-    # 3. 執行現有持倉風控結算（-7% 硬停損 / +12% 回撤 5% 移動停利 / 結構破位平倉）
+    # 1. 持倉風控結算（-7% 硬停損 / +6% 保本上移 / +12% 減半鎖利 / 結構破位平倉）
     cash = float(db.get("cash", 100000.0))
     trades = list(db.get("trades", []))
     surviving_positions = []
 
     for p in db.get("positions", []):
         tk = p["ticker"]
+        if tk in ("SPY", "QQQ"):
+            continue
         cost = float(p["avgCost"])
         shares = int(p["shares"])
         m = qmap.get(tk)
         px = m["price"] if m else float(p["currentPrice"])
         highest = max(float(p.get("highestPrice", px)), px)
+        half_sold = bool(p.get("halfSold", False))
 
         pnl_pct = (px - cost) / cost
         max_pct = (highest - cost) / cost
         drawdown = (px - highest) / highest
 
+        # 動態停損線：最高曾漲超 +6% 後，停損自動上移至成本價保本（0%）
+        dynamic_stop_px = round2(cost * 1.002) if max_pct >= 0.06 else round2(cost * 0.93)
+
         sell_note = None
-        if pnl_pct <= -0.07:
-            sell_note = f"硬停損觸發({pnl_pct*100:.1f}%)"
+        if px <= dynamic_stop_px:
+            sell_note = (
+                f"[犀牛保本] 觸及成本保本保護線 (${dynamic_stop_px})"
+                if max_pct >= 0.06
+                else f"硬停損觸發 ({pnl_pct*100:.1f}%)"
+            )
+        elif half_sold and m and px < m["ma10"]:
+            sell_note = f"[犀牛移動停利] 剩餘半倉跌破10MA鎖定波段利潤 (+{pnl_pct*100:.1f}%)"
         elif max_pct >= 0.12 and drawdown <= -0.05:
-            sell_note = f"移動停利觸發(回撤{drawdown*100:.1f}%)"
+            sell_note = f"移動停利觸發 (高點回撤 {drawdown*100:.1f}%)"
         elif m and m["structureBroken"]:
             sell_note = "[犀牛策略] 關鍵結構破位主動平倉"
 
@@ -338,61 +343,76 @@ def main():
                 "note": sell_note
             })
         else:
+            # 首次獲利達 +12% 時，自動減半鎖利（賣出 50% 倉位），剩餘倉位讓利潤奔跑
+            if pnl_pct >= 0.12 and not half_sold and shares >= 2:
+                sell_shares = shares // 2
+                keep_shares = shares - sell_shares
+                cash = round2(cash + sell_shares * px)
+                trades.insert(0, {
+                    "date": today_str,
+                    "action": "SELL",
+                    "ticker": tk,
+                    "shares": sell_shares,
+                    "price": px,
+                    "pnl": round2((px - cost) * sell_shares),
+                    "note": f"[犀牛分批鎖利] 獲利達+{pnl_pct*100:.1f}%，減半鎖定利潤，剩餘半倉守10MA"
+                })
+                shares = keep_shares
+                half_sold = True
+
             surviving_positions.append({
                 **p,
+                "shares": shares,
+                "halfSold": half_sold,
                 "currentPrice": px,
                 "highestPrice": highest,
-                "stopLoss": round2(cost * 0.93),
+                "stopLoss": dynamic_stop_px,
                 "trailingTrigger": round2(cost * 1.12),
                 "atrPct": m["atrPct"] if m else p.get("atrPct", 2.5)
             })
 
-    # 4. 呼叫 Gemini 進行策略分類與覆盤
-    snapshot_list = [qmap[tk] for tk in all_tickers if tk in qmap and tk not in ("SPY", "QQQ")]
-    ai_res = run_gemini_strategy(macro_bull, snapshot_list, surviving_positions, list(cooldown_set))
-
-    ai_map = {}
-    if ai_res and isinstance(ai_res.get("decisions"), list):
-        for item in ai_res["decisions"]:
-            if item.get("ticker"):
-                ai_map[item["ticker"].upper()] = item
+    # 2. Gemini AI 策略分析
+    snapshot_list = [qmap[tk] for tk in RHINO_STOCK_UNIVERSE if tk in qmap]
+    ai_res = run_gemini_rhino_analysis(macro_bull, snapshot_list, surviving_positions, list(cooldown_set))
+    ai_map = {item["ticker"].upper(): item for item in (ai_res or {}).get("decisions", []) if item.get("ticker")}
 
     held_set = {p["ticker"] for p in surviving_positions}
     new_watchlist = []
     buy_candidates = []
 
-    for tk in all_tickers:
-        if tk in ("SPY", "QQQ") or tk not in qmap:
+    for tk in RHINO_STOCK_UNIVERSE:
+        if tk not in qmap:
             continue
         m = qmap[tk]
         ai_item = ai_map.get(tk, {})
         status = ai_item.get("status", "WATCH")
-        reason = ai_item.get("reason", "持續觀察量價結構與均線支撐。")
+        reason = ai_item.get("reason", "等待大盤與右側放量確認。")
         name = ai_item.get("name", tk)
 
-        # 硬性風控濾網覆寫（確保財報護盾、冷卻期與破位絕不被 AI 誤判買進）
         if tk in held_set:
             status = "HOLD"
+        elif not macro_bull:
+            # 大盤防禦期「只賣不買」硬性總閘門
+            status = "AVOID" if m["structureBroken"] else "WATCH"
+            if status == "WATCH":
+                reason = "[大盤防禦期] SPY/QQQ承壓於20MA下方，系統啟動只賣不買保護，暫不開新倉。"
         elif m["nearEarnings"]:
             status = "WATCH"
-            reason = f"[財報護盾] 距離財報公布({m['earningsDate']}) <= 2日，暫停買進規避跳空風險。"
+            reason = f"[財報護盾] 距離財報公布({m['earningsDate']}) <= 2日，規避跳空風險。"
         elif tk in cooldown_set:
             status = "AVOID" if m["structureBroken"] else "WATCH"
-            reason = f"[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
-        elif m["structureBroken"]:
+            reason = "[3日冷卻期] 近期已平倉出清，冷卻期間嚴禁重複進場。"
+        elif m["structureBroken"] or not m["bullTrend"]:
             status = "AVOID"
+            reason = "未處於 Price > MA20 > MA50 多頭排列或結構已破位，犀牛策略嚴格避開。"
         else:
-            if not ai_map:
-                if m["rightSideBottom"] and m["volRatio"] >= 1.1:
-                    status = "BUY"
-                    reason = "右側放量止跌站穩均線，符合犀牛哥進場條件。"
-                elif m["rsi"] < 38:
-                    status = "DIP"
-                    reason = "回測超賣支撐區，等待右側止跌紅K確認。"
-            if status == "BUY" and not (m["rightSideBottom"] and m["volRatio"] >= 1.0):
+            if not ai_map and m["rightSideBottom"]:
+                status = "BUY"
+                reason = "多頭排列 + 連續2日站穩5MA放量確認，符合犀牛哥右側買點。"
+            if status == "BUY" and not m["rightSideBottom"]:
                 status = "WATCH"
 
-        if status == "BUY" and tk not in held_set:
+        if status == "BUY" and tk not in held_set and macro_bull:
             buy_candidates.append((m["volRatio"], tk, m, reason))
 
         new_watchlist.append({
@@ -410,44 +430,43 @@ def main():
             "reason": reason
         })
 
-    # 5. 執行新開倉買進（疊加 ATR 波動率逆向折減公式）
+    # 3. 執行新開倉（僅在 macro_bull=True 且最多新增 2 檔最強主線個股）
     cur_nav = round2(cash + sum(p["shares"] * p["currentPrice"] for p in surviving_positions))
-    buy_candidates.sort(reverse=True, key=lambda x: x[0])
+    if macro_bull and len(surviving_positions) < 4:
+        buy_candidates.sort(reverse=True, key=lambda x: x[0])
+        for _, tk, m, reason in buy_candidates[:2]:
+            atr_scale = min(1.0, 3.0 / max(1.0, float(m["atrPct"])))
+            effective_cap_pct = round(base_cap_pct * atr_scale, 4)
+            budget = min(cash * 0.95, cur_nav * effective_cap_pct)
+            px = m["price"]
+            shares = int(math.floor(budget / px))
+            if shares >= 1 and budget >= 2000:
+                cash = round2(cash - shares * px)
+                surviving_positions.append({
+                    "ticker": tk,
+                    "shares": shares,
+                    "avgCost": px,
+                    "currentPrice": px,
+                    "highestPrice": px,
+                    "halfSold": False,
+                    "stopLoss": round2(px * 0.93),
+                    "trailingTrigger": round2(px * 1.12),
+                    "atrPct": m["atrPct"]
+                })
+                trades.insert(0, {
+                    "date": today_str,
+                    "action": "BUY",
+                    "ticker": tk,
+                    "shares": shares,
+                    "price": px,
+                    "pnl": 0.0,
+                    "note": f"[犀牛策略] {reason}（ATR動態上限 {effective_cap_pct*100:.1f}%）"
+                })
+                for w in new_watchlist:
+                    if w["ticker"] == tk:
+                        w["status"] = "HOLD"
 
-    for _, tk, m, reason in buy_candidates[:2]:
-        atr_pct = max(1.0, float(m["atrPct"]))
-        atr_scale = min(1.0, 3.0 / atr_pct)
-        effective_cap_pct = round(base_cap_pct * atr_scale, 4)
-        budget = min(cash * 0.95, cur_nav * effective_cap_pct)
-        px = m["price"]
-        shares = int(math.floor(budget / px))
-        if shares >= 1 and budget >= 1500:
-            cost_total = round2(shares * px)
-            cash = round2(cash - cost_total)
-            surviving_positions.append({
-                "ticker": tk,
-                "shares": shares,
-                "avgCost": px,
-                "currentPrice": px,
-                "highestPrice": px,
-                "stopLoss": round2(px * 0.93),
-                "trailingTrigger": round2(px * 1.12),
-                "atrPct": m["atrPct"]
-            })
-            trades.insert(0, {
-                "date": today_str,
-                "action": "BUY",
-                "ticker": tk,
-                "shares": shares,
-                "price": px,
-                "pnl": 0.0,
-                "note": f"[犀牛策略] {reason}（ATR動態上限 {effective_cap_pct*100:.1f}%）"
-            })
-            for w in new_watchlist:
-                if w["ticker"] == tk:
-                    w["status"] = "HOLD"
-
-    # 6. 結算淨值與 SPY 基準對比
+    # 4. 結算淨值與儲存
     final_nav = round2(cash + sum(p["shares"] * p["currentPrice"] for p in surviving_positions))
     prev_hist = [h for h in db.get("navHistory", []) if h.get("date") != today_str]
     spy_base = float(db.get("spyBasePrice", 0.0))
@@ -464,21 +483,21 @@ def main():
         if (ai_res and isinstance(ai_res.get("weeklyReview"), dict))
         else db.get("weeklyReview", {
             "weekLabel": f"犀牛哥AI推演 ({today_str})",
-            "summary": "已完成今日盤後風控結算與 ATR 動態倉位檢核。",
-            "goodDecisions": ["嚴守財報避險護盾、3日冷卻期與ATR波動率倉位縮放"],
+            "summary": "已執行犀牛哥主敘事趨勢濾網、大盤只賣不買開關與保本移動停利結算。",
+            "goodDecisions": ["嚴守大盤20MA總開關與純美股主線龍頭選股紀律"],
             "badDecisions": ["無"],
-            "improvements": ["持續追蹤持倉移動停利推進"]
+            "improvements": ["持續執行+6%上移保本線、+12%減半鎖利紀律"]
         })
     )
 
     next_state = {
         "date": today_str,
-        "lastUpdated": f"{now_ts} (美國雲端AI推演完成)",
+        "lastUpdated": f"{now_ts} (犀牛哥策略引擎同步)",
         "macroBullish": macro_bull,
         "macroText": (
-            "🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・ATR動態上限20%）"
+            "🟢 大盤多頭進攻環境（SPY/QQQ站穩20MA・允許精選主敘事龍頭）"
             if macro_bull
-            else "🟡 大盤震盪防禦環境（SPY/QQQ承壓・ATR動態上限10%）"
+            else "🔴 大盤震盪防禦模式（SPY/QQQ承壓・啟動『只賣不買』空倉保護）"
         ),
         "spyBasePrice": spy_base,
         "cash": cash,
@@ -493,7 +512,7 @@ def main():
     }
 
     save_state_to_kv_and_file(next_state)
-    print("=== 執行完畢 ===")
+    print("=== 犀牛哥策略引擎執行完畢 ===")
 
 
 if __name__ == "__main__":
