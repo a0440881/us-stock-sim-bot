@@ -182,7 +182,7 @@
       </div>
     </div>
 
-    <!-- 淨值 vs SPY 大盤基準走勢圖（內建原生 SVG 零外部依賴） -->
+    <!-- 淨值 vs SPY 大盤基準走勢圖 -->
     <div class="card">
       <div class="sec-head">
         <div>
@@ -247,8 +247,14 @@
     let watchFilter = "ALL";
     let pollTimer = null;
 
+    // 過濾非 ASCII 殘留字元，彻底解決 Safari fetch Authorization 報錯
     function getToken() {
-      return localStorage.getItem("sim_auth_token") || "12345678";
+      const raw = (localStorage.getItem("sim_auth_token") || "").replace(/[^\x21-\x7E]/g, "").trim();
+      if (!raw || raw.includes("undefined") || raw.includes("null")) {
+        localStorage.setItem("sim_auth_token", "12345678");
+        return "12345678";
+      }
+      return raw;
     }
 
     function showToast(msg, ms = 4000) {
@@ -259,10 +265,19 @@
     }
 
     async function handleLogin() {
-      const pwd = document.getElementById("pwdInput").value.trim() || "12345678";
+      const pwd = (document.getElementById("pwdInput").value || "").replace(/[^\x21-\x7E]/g, "").trim() || "12345678";
       localStorage.setItem("sim_auth_token", pwd);
       document.getElementById("loginModal").style.display = "none";
       loadDashboard();
+    }
+
+    async function parseSafeJson(res) {
+      const rawText = await res.text();
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        throw new Error(`伺服器回應異常 (${res.status})：${rawText.slice(0, 60)}`);
+      }
     }
 
     async function loadDashboard() {
@@ -274,7 +289,7 @@
           document.getElementById("loginModal").style.display = "flex";
           return;
         }
-        const data = await res.json();
+        const data = await parseSafeJson(res);
         currentState = data;
         renderDashboard(data);
       } catch (e) {
@@ -291,11 +306,13 @@
           headers: { Authorization: `Bearer ${getToken()}` }
         });
         if (res.ok) {
-          const data = await res.json();
+          const data = await parseSafeJson(res);
           currentState = data;
           renderDashboard(data);
           showToast("✅ 已完成盤中即時行情與自動化風控結算！");
         }
+      } catch (e) {
+        alert("即時同步異常：" + e.message);
       } finally {
         btn.textContent = "↻ 即時行情風控";
         btn.disabled = false;
@@ -317,7 +334,7 @@
           },
           body: JSON.stringify({ action: "trigger_ai" })
         });
-        const data = await res.json();
+        const data = await parseSafeJson(res);
         if (!data.ok) {
           alert(data.message || "觸發失敗");
           btn.textContent = "⚡ 召喚美國 AI";
@@ -337,7 +354,7 @@
               headers: { Authorization: `Bearer ${getToken()}` }
             });
             if (checkRes.ok) {
-              const latest = await checkRes.json();
+              const latest = await parseSafeJson(checkRes);
               if (latest.lastUpdated && latest.lastUpdated !== prevUpdated) {
                 clearInterval(pollTimer);
                 currentState = latest;
@@ -375,7 +392,7 @@
           },
           body: JSON.stringify({ action: "manual_sell", ticker })
         });
-        const data = await res.json();
+        const data = await parseSafeJson(res);
         if (data.ok && data.state) {
           currentState = data.state;
           renderDashboard(data.state);
@@ -476,7 +493,7 @@
                 </div>
               </div>
               <div class="prog-labels">
-                <span>硬停損 $${Number(stopPx).toFixed(2)} (-7%)</span>
+                <span>動態停損 $${Number(stopPx).toFixed(2)}</span>
                 <span>移動停利 $${Number(trailPx).toFixed(2)} (+12%)</span>
               </div>
               <div class="prog-track">
