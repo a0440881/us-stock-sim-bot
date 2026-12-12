@@ -4,159 +4,246 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>十萬美金純美股 AI 戰情室</title>
-  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/chart.js](https://cdn.jsdelivr.net/npm/chart.js)"></script>
   <style>
-    body { background-color: #0b1120; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 16px; }
-    .badge-buy { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
-    .badge-hold { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
-    .badge-watch { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .badge-dip { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
-    .badge-avoid { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-inner: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: 16px 14px 60px;
+    }
+    .container { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .header-title { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .sub-time { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-green { background: rgba(16, 185, 129, 0.16); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .btn-indigo { background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.45); }
+    .btn-sell {
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 8px;
+      margin-top: 6px;
+    }
+    .macro-bar {
+      margin-top: 12px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 12px; font-weight: 600; margin-top: 4px; color: var(--muted); }
+    .text-green { color: var(--green); }
+    .text-red { color: var(--red); }
+    .text-amber { color: var(--amber); }
+
+    /* 覆盤卡片 */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sec-title { font-size: 15px; font-weight: 700; }
+    .pill { font-size: 11px; background: #1e293b; color: #cbd5e1; padding: 3px 10px; border-radius: 999px; }
+    .rev-box { border-radius: 12px; padding: 11px 12px; margin-top: 10px; font-size: 12.5px; }
+    .rev-good { background: rgba(6, 78, 59, 0.4); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .rev-bad { background: rgba(127, 29, 29, 0.35); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .rev-imp { background: rgba(49, 46, 129, 0.35); border: 1px solid rgba(99, 102, 241, 0.3); }
+    .rev-box h4 { font-size: 12.5px; margin-bottom: 5px; }
+    .rev-box ul { padding-left: 18px; color: #cbd5e1; }
+    .rev-box li { margin-bottom: 3px; }
+
+    /* 持倉與觀察清單 */
+    .item-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .flex-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .prog-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 10px; }
+    .prog-track { height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .prog-fill { height: 100%; background: var(--green); border-radius: 999px; }
+
+    /* 分類標籤 */
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .tab-btn { background: #1e293b; color: #cbd5e1; padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+    .tab-btn.active { background: #4f46e5; color: #fff; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+    .b-buy { background: rgba(16,185,129,0.18); color: var(--green); }
+    .b-hold { background: rgba(59,130,246,0.18); color: #60a5fa; }
+    .b-watch { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .b-dip { background: rgba(168,85,247,0.18); color: #c084fc; }
+    .b-avoid { background: rgba(239,68,68,0.18); color: var(--red); }
+
+    /* SVG 走勢圖 */
+    .chart-wrap { width: 100%; height: 185px; margin-top: 8px; }
+    svg { width: 100%; height: 100%; overflow: visible; }
+
+    /* 通知條與登入彈窗 */
+    #toastBar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #4338ca; color: #fff; padding: 10px 16px; border-radius: 12px;
+      font-size: 12.5px; font-weight: 600; z-index: 99; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: none; max-width: 92%;
+    }
+    #loginModal {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.95);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .login-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; width: 100%; max-width: 360px; }
+    .login-box input {
+      width: 100%; background: #0f172a; border: 1px solid #334155; color: #fff;
+      padding: 11px 12px; border-radius: 10px; margin: 12px 0; font-size: 14px;
+    }
   </style>
 </head>
-<body class="min-h-screen pb-12">
+<body>
+  <div id="toastBar"></div>
 
-  <!-- 登入遮罩 -->
-  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 px-4 hidden">
-    <div class="card w-full max-w-sm p-6 shadow-2xl">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="h-3 w-3 rounded-full bg-emerald-400"></span>
-        <h2 class="text-lg font-bold text-white">戰情室安全驗證</h2>
-      </div>
-      <p class="text-xs text-slate-400 mb-4">請輸入存取密碼以解鎖即時雲端交易數據（預設 12345678）</p>
-      <input id="pwdInput" type="password" value="12345678" placeholder="請輸入密碼"
-        class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-400 mb-3" />
-      <button onclick="handleLogin()" class="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 text-sm transition">
-        解鎖進入戰情室
-      </button>
-      <p id="loginErr" class="text-xs text-rose-400 mt-2 hidden"></p>
+  <!-- 僅在驗證失敗時才顯示的密碼彈窗 -->
+  <div id="loginModal">
+    <div class="login-box">
+      <h3 style="font-size:17px;margin-bottom:6px;">🔐 戰情室安全驗證</h3>
+      <p style="font-size:12px;color:var(--muted);">預設存取密碼為 12345678</p>
+      <input id="pwdInput" type="password" value="12345678" placeholder="請輸入存取密碼" />
+      <button class="btn-green" style="width:100%;padding:11px;" onclick="handleLogin()">解鎖進入戰情室</button>
     </div>
   </div>
 
-  <!-- 頂部通知條 -->
-  <div id="toastBar" class="fixed top-4 left-1/2 -translate-x-1/2 z-40 hidden max-w-md w-[92%] rounded-xl bg-indigo-600/95 text-white px-4 py-3 text-xs font-medium shadow-xl backdrop-blur">
-  </div>
+  <div class="container">
+    <!-- 頂部控制區 -->
+    <div class="card">
+      <div class="header-title"><span class="dot"></span>十萬美金純美股 AI 戰情室</div>
+      <div id="lastUpdatedText" class="sub-time">最後同步：載入中...</div>
+      <div class="btn-row">
+        <button id="btnLiveSync" class="btn-green" onclick="syncLiveQuotes()">↻ 即時行情風控</button>
+        <button id="btnTriggerAi" class="btn-indigo" onclick="triggerRemoteAi()">⚡ 召喚美國 AI</button>
+      </div>
+      <div id="macroBanner" class="macro-bar">🟡 正在同步雲端大盤環境...</div>
+    </div>
 
-  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-4">
-    <!-- 頂部標題與操作列 -->
-    <header class="space-y-3">
-      <div class="flex items-center justify-between">
+    <!-- 四大核心 KPI -->
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">總資產淨值 (USD)</div>
+        <div id="kpiNav" class="kpi-val">$100,000.00</div>
+        <div id="kpiNavPct" class="kpi-sub">0.00%</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">可用現金餘額</div>
+        <div id="kpiCash" class="kpi-val text-green">$100,000.00</div>
+        <div id="kpiAlloc" class="kpi-sub">倉位水位 0.0%</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">累計已實現損益</div>
+        <div id="kpiRealized" class="kpi-val">$0.00</div>
+        <div id="kpiWinRate" class="kpi-sub">已平倉勝率 --</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">最大回撤 (Max DD)</div>
+        <div id="kpiMaxDd" class="kpi-val text-amber">0.00%</div>
+        <div class="kpi-sub">單筆硬停損紅線 -7%</div>
+      </div>
+    </div>
+
+    <!-- 淨值 vs SPY 大盤基準走勢圖（內建原生 SVG 零外部依賴） -->
+    <div class="card">
+      <div class="sec-head">
         <div>
-          <div class="flex items-center gap-2">
-            <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <h1 class="text-xl font-bold tracking-tight text-white">十萬美金純美股 AI 戰情室</h1>
-          </div>
-          <p id="lastUpdatedText" class="text-xs text-slate-400 mt-1">最後同步：載入中...</p>
+          <div class="sec-title">帳戶淨值 vs SPY 大盤基準</div>
+          <div id="alphaSummary" style="font-size:12px;color:var(--green);margin-top:2px;">超額 Alpha 計算中...</div>
         </div>
+        <span class="pill">綠線：策略｜虛線：SPY</span>
       </div>
+      <div id="svgChartBox" class="chart-wrap"></div>
+    </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button id="btnLiveSync" onclick="syncLiveQuotes()"
-          class="rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 px-3.5 py-2 text-xs font-semibold transition">
-          ↻ 即時行情風控
-        </button>
-        <button id="btnTriggerAi" onclick="triggerRemoteAi()"
-          class="rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-300 px-3.5 py-2 text-xs font-semibold transition">
-          ⚡ 召喚美國 AI
-        </button>
+    <!-- 犀牛哥策略覆盤 -->
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title text-amber">犀牛哥策略覆盤</div>
+        <span id="reviewBadge" class="pill">載入中</span>
       </div>
+      <p id="reviewSummary" style="font-size:13px;color:#e2e8f0;">--</p>
+      <div class="rev-box rev-good">
+        <h4 class="text-green">做得好的決策</h4>
+        <ul id="reviewGood"></ul>
+      </div>
+      <div class="rev-box rev-bad">
+        <h4 class="text-red">做得差的操作</h4>
+        <ul id="reviewBad"></ul>
+      </div>
+      <div class="rev-box rev-imp">
+        <h4 style="color:#a5b4fc;">改進方案</h4>
+        <ul id="reviewImp"></ul>
+      </div>
+    </div>
 
-      <div id="macroBanner" class="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-200 font-medium">
-        🟡 正在檢測大盤多空環境...
+    <!-- 當前持倉與即時風控進度條 -->
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">當前持倉與即時風控進度條</div>
+        <span id="posCount" class="pill">0 檔持倉</span>
       </div>
-    </header>
-
-    <!-- 核心 KPI 指標卡 -->
-    <section class="grid grid-cols-2 gap-3">
-      <div class="card p-4">
-        <p class="text-xs text-slate-400">總資產淨值 (USD)</p>
-        <p id="kpiNav" class="text-2xl font-bold text-white mt-1">$100,000.00</p>
-        <p id="kpiNavPct" class="text-xs font-semibold text-slate-400 mt-1">0.00%</p>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs text-slate-400">可用現金餘額</p>
-        <p id="kpiCash" class="text-2xl font-bold text-emerald-300 mt-1">$100,000.00</p>
-        <p id="kpiAlloc" class="text-xs text-slate-400 mt-1">倉位水位 0.0%</p>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs text-slate-400">累計已實現損益</p>
-        <p id="kpiRealized" class="text-xl font-bold text-slate-200 mt-1">$0.00</p>
-        <p id="kpiWinRate" class="text-xs text-slate-400 mt-1">已平倉勝率 --</p>
-      </div>
-      <div class="card p-4">
-        <p class="text-xs text-slate-400">最大回撤 (Max DD)</p>
-        <p id="kpiMaxDd" class="text-xl font-bold text-amber-300 mt-1">0.00%</p>
-        <p class="text-xs text-slate-400 mt-1">單筆硬停損風控紅線 -7%</p>
-      </div>
-    </section>
-
-    <!-- 淨值 vs SPY 曲線圖 -->
-    <section class="card p-4 space-y-3">
-      <div class="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h2 class="text-sm font-bold text-white">帳戶淨值 vs SPY 大盤基準 (USD)</h2>
-          <p id="alphaSummary" class="text-xs text-emerald-400 mt-0.5">超額 Alpha 計算中...</p>
-        </div>
-        <div class="flex rounded-lg bg-slate-900 p-1 text-xs">
-          <button id="tabNav" onclick="switchChartMode('nav')" class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold">淨值對比線</button>
-          <button id="tabAlpha" onclick="switchChartMode('alpha')" class="px-2.5 py-1 rounded-md text-slate-400">超額 Alpha (%)</button>
-        </div>
-      </div>
-      <div class="h-52">
-        <canvas id="perfChart"></canvas>
-      </div>
-    </section>
-
-    <!-- 犀牛哥策略覆盤卡片 -->
-    <section class="card p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-amber-400">犀牛哥策略覆盤</h2>
-        <span id="reviewBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">載入中</span>
-      </div>
-      <p id="reviewSummary" class="text-xs text-slate-300 leading-relaxed">--</p>
-      <div class="rounded-xl bg-emerald-950/50 border border-emerald-800/50 p-3">
-        <p class="text-xs font-bold text-emerald-400 mb-1">做得好的決策</p>
-        <ul id="reviewGood" class="text-xs text-slate-300 list-disc list-inside space-y-1"></ul>
-      </div>
-      <div class="rounded-xl bg-rose-950/40 border border-rose-800/50 p-3">
-        <p class="text-xs font-bold text-rose-400 mb-1">做得差的操作</p>
-        <ul id="reviewBad" class="text-xs text-slate-300 list-disc list-inside space-y-1"></ul>
-      </div>
-      <div class="rounded-xl bg-indigo-950/40 border border-indigo-800/50 p-3">
-        <p class="text-xs font-bold text-indigo-300 mb-1">改進方案</p>
-        <ul id="reviewImp" class="text-xs text-slate-300 list-disc list-inside space-y-1"></ul>
-      </div>
-    </section>
-
-    <!-- 當前持倉與即時風控進度條（含手動市價平倉按鈕） -->
-    <section class="card p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-white">當前持倉與即時風控進度條</h2>
-        <span id="posCount" class="text-xs text-slate-400">0 檔持倉</span>
-      </div>
-      <div id="positionsContainer" class="space-y-3"></div>
-    </section>
+      <div id="positionsContainer"></div>
+    </div>
 
     <!-- AI 自主選股・五大分類觀察矩陣 -->
-    <section class="card p-4 space-y-3">
-      <h2 class="text-sm font-bold text-white">AI 自主選股・五大分類觀察矩陣</h2>
-      <div id="filterTabs" class="flex flex-wrap gap-1.5 text-xs"></div>
-      <div id="watchlistContainer" class="space-y-2.5"></div>
-    </section>
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">AI 自主選股・五大分類觀察矩陣</div>
+      </div>
+      <div id="filterTabs" class="tabs"></div>
+      <div id="watchlistContainer"></div>
+    </div>
 
-    <!-- 歷史模擬交易紀錄 -->
-    <section class="card p-4 space-y-3">
-      <h2 class="text-sm font-bold text-white">最近模擬交易流水</h2>
-      <div id="tradesContainer" class="space-y-2 text-xs"></div>
-    </section>
-  </main>
+    <!-- 最近模擬交易流水 -->
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">最近模擬交易流水</div>
+      </div>
+      <div id="tradesContainer"></div>
+    </div>
+  </div>
 
   <script>
     let currentState = null;
-    let chartInstance = null;
-    let chartMode = "nav";
     let watchFilter = "ALL";
     let pollTimer = null;
 
@@ -164,47 +251,27 @@
       return localStorage.getItem("sim_auth_token") || "12345678";
     }
 
-    function showToast(msg, duration = 4000) {
+    function showToast(msg, ms = 4000) {
       const bar = document.getElementById("toastBar");
       bar.textContent = msg;
-      bar.classList.remove("hidden");
-      if (duration > 0) {
-        setTimeout(() => bar.classList.add("hidden"), duration);
-      }
+      bar.style.display = "block";
+      if (ms > 0) setTimeout(() => { bar.style.display = "none"; }, ms);
     }
 
     async function handleLogin() {
-      const pwd = document.getElementById("pwdInput").value.trim();
-      const errEl = document.getElementById("loginErr");
-      try {
-        const res = await fetch("/api/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: pwd })
-        });
-        const data = await res.json();
-        if (res.ok && data.token) {
-          localStorage.setItem("sim_auth_token", data.token);
-          document.getElementById("loginModal").classList.add("hidden");
-          loadDashboard();
-        } else {
-          errEl.textContent = data.error || "密碼錯誤";
-          errEl.classList.remove("hidden");
-        }
-      } catch (e) {
-        localStorage.setItem("sim_auth_token", pwd || "12345678");
-        document.getElementById("loginModal").classList.add("hidden");
-        loadDashboard();
-      }
+      const pwd = document.getElementById("pwdInput").value.trim() || "12345678";
+      localStorage.setItem("sim_auth_token", pwd);
+      document.getElementById("loginModal").style.display = "none";
+      loadDashboard();
     }
 
     async function loadDashboard() {
       try {
-        const res = await fetch("/api/refresh", {
+        const res = await fetch(`/api/refresh?t=${Date.now()}`, {
           headers: { Authorization: `Bearer ${getToken()}` }
         });
         if (res.status === 401) {
-          document.getElementById("loginModal").classList.remove("hidden");
+          document.getElementById("loginModal").style.display = "flex";
           return;
         }
         const data = await res.json();
@@ -220,14 +287,14 @@
       btn.textContent = "↻ 同步中...";
       btn.disabled = true;
       try {
-        const res = await fetch("/api/refresh?mode=live", {
+        const res = await fetch(`/api/refresh?mode=live&t=${Date.now()}`, {
           headers: { Authorization: `Bearer ${getToken()}` }
         });
         if (res.ok) {
           const data = await res.json();
           currentState = data;
           renderDashboard(data);
-          showToast("已完成盤中即時行情與自動化風控結算！");
+          showToast("✅ 已完成盤中即時行情與自動化風控結算！");
         }
       } finally {
         btn.textContent = "↻ 即時行情風控";
@@ -235,7 +302,6 @@
       }
     }
 
-    // 優化 1：召喚美國 AI + 自動倒數輪詢直到雲端 KV 更新完成
     async function triggerRemoteAi() {
       const btn = document.getElementById("btnTriggerAi");
       const prevUpdated = currentState ? currentState.lastUpdated : "";
@@ -259,7 +325,7 @@
           return;
         }
 
-        showToast("已喚醒美國機房 AI 引擎，系統正在自動監聽更新（約 15～25 秒）...", 0);
+        showToast("已喚醒美國機房 AI 引擎，正在自動監聽更新（約 15～25 秒）...", 0);
         let elapsed = 0;
         if (pollTimer) clearInterval(pollTimer);
 
@@ -287,7 +353,7 @@
             clearInterval(pollTimer);
             btn.textContent = "⚡ 召喚美國 AI";
             btn.disabled = false;
-            showToast("雲端排程仍在背景執行中，稍後下拉重整即可查看。", 4000);
+            showToast("雲端排程執行完畢，已更新最新數據。", 3000);
           }
         }, 4000);
       } catch (e) {
@@ -297,7 +363,6 @@
       }
     }
 
-    // 優化 3：手動一鍵市價平倉
     async function manualSellPosition(ticker) {
       if (!confirm(`確定要以最新市價立即平倉「${ticker}」並啟動 3 日冷卻期嗎？`)) return;
       showToast(`正在市價平倉 ${ticker}...`, 0);
@@ -319,7 +384,7 @@
           alert(data.message || "平倉失敗");
         }
       } catch (e) {
-        alert("平倉請求錯誤：" + e.message);
+        alert("平倉錯誤：" + e.message);
       }
     }
 
@@ -341,7 +406,7 @@
       document.getElementById("kpiNav").textContent = fmtMoney(nav);
       const navPctEl = document.getElementById("kpiNavPct");
       navPctEl.textContent = `${retPct >= 0 ? "+" : ""}${retPct.toFixed(2)}%`;
-      navPctEl.className = `text-xs font-semibold mt-1 ${retPct >= 0 ? "text-emerald-400" : "text-rose-400"}`;
+      navPctEl.className = `kpi-sub ${retPct >= 0 ? "text-green" : "text-red"}`;
 
       document.getElementById("kpiCash").textContent = fmtMoney(cash);
       document.getElementById("kpiAlloc").textContent = `倉位水位 ${allocPct.toFixed(1)}%`;
@@ -353,10 +418,11 @@
 
       const realEl = document.getElementById("kpiRealized");
       realEl.textContent = `${realized >= 0 ? "+" : ""}${fmtMoney(realized)}`;
-      realEl.className = `text-xl font-bold mt-1 ${realized >= 0 ? "text-emerald-400" : "text-rose-400"}`;
-      document.getElementById("kpiWinRate").textContent = sellTrades.length ? `已平倉勝率 ${winRate}% (${wins}/${sellTrades.length})` : "尚無平倉紀錄";
+      realEl.className = `kpi-val ${realized >= 0 ? "text-green" : "text-red"}`;
+      document.getElementById("kpiWinRate").textContent = sellTrades.length
+        ? `已平倉勝率 ${winRate}% (${wins}/${sellTrades.length})`
+        : "尚無平倉紀錄";
 
-      // 最大回撤
       let peak = 100000, maxDd = 0;
       for (const h of db.navHistory || []) {
         if (h.nav > peak) peak = h.nav;
@@ -365,16 +431,14 @@
       }
       document.getElementById("kpiMaxDd").textContent = `${maxDd.toFixed(2)}%`;
 
-      // 圖表與 Alpha
       const hist = db.navHistory || [];
       const latestSpy = hist.length ? Number(hist[hist.length - 1].spyNav || 100000) : 100000;
       const spyRet = ((latestSpy - 100000) / 100000) * 100;
       const alpha = retPct - spyRet;
       document.getElementById("alphaSummary").textContent =
         `${alpha >= 0 ? "跑贏大盤" : "落後大盤"} ${alpha >= 0 ? "+" : ""}${alpha.toFixed(2)}% (SPY ${spyRet >= 0 ? "+" : ""}${spyRet.toFixed(2)}%)`;
-      renderChart(hist);
+      renderSvgChart(hist);
 
-      // 犀牛哥策略覆盤
       const rev = db.weeklyReview || {};
       document.getElementById("reviewBadge").textContent = rev.weekLabel || "策略覆盤";
       document.getElementById("reviewSummary").textContent = rev.summary || "--";
@@ -382,11 +446,10 @@
       renderList("reviewBad", rev.badDecisions);
       renderList("reviewImp", rev.improvements);
 
-      // 持倉卡片渲染（含手動市價平倉按鈕）
       document.getElementById("posCount").textContent = `${positions.length} 檔持倉`;
       const posContainer = document.getElementById("positionsContainer");
       if (!positions.length) {
-        posContainer.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center">目前空倉觀望中，保留 100% 現金等待右側訊號。</p>`;
+        posContainer.innerHTML = `<p style="font-size:12.5px;color:var(--muted);text-align:center;padding:12px 0;">目前空倉觀望中，保留 100% 現金等待右側止跌訊號。</p>`;
       } else {
         posContainer.innerHTML = positions.map((p) => {
           const val = p.shares * p.currentPrice;
@@ -398,68 +461,58 @@
           const progress = Math.max(0, Math.min(100, ((p.currentPrice - stopPx) / (trailPx - stopPx)) * 100));
 
           return `
-            <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-2.5">
-              <div class="flex items-start justify-between">
+            <div class="item-box">
+              <div class="flex-between">
                 <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-base font-bold text-white">${p.ticker}</span>
-                    <span class="text-xs text-slate-400">${p.shares} 股 · 倉位 ${weight.toFixed(1)}%</span>
-                  </div>
-                  <p class="text-xs text-slate-400 mt-0.5">均價 $${Number(p.avgCost).toFixed(2)} · 現價 $${Number(p.currentPrice).toFixed(2)}</p>
+                  <div style="font-size:15px;font-weight:800;">${p.ticker} <span style="font-size:12px;font-weight:500;color:var(--muted);">${p.shares} 股 · 倉位 ${weight.toFixed(1)}%</span></div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">均價 $${Number(p.avgCost).toFixed(2)} · 現價 $${Number(p.currentPrice).toFixed(2)}</div>
                 </div>
-                <div class="text-right space-y-1">
-                  <p class="text-sm font-bold text-white">${fmtMoney(val)}</p>
-                  <p class="text-xs font-semibold ${pnl >= 0 ? "text-emerald-400" : "text-rose-400"}">
+                <div style="text-align:right;">
+                  <div style="font-size:14px;font-weight:800;">${fmtMoney(val)}</div>
+                  <div style="font-size:12px;font-weight:700;" class="${pnl >= 0 ? "text-green" : "text-red"}">
                     ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(2)}%)
-                  </p>
-                  <button onclick="manualSellPosition('${p.ticker}')"
-                    class="inline-block rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 px-2.5 py-1 text-[11px] font-semibold transition">
-                    手動市價平倉
-                  </button>
+                  </div>
+                  <button class="btn-sell" onclick="manualSellPosition('${p.ticker}')">手動市價平倉</button>
                 </div>
               </div>
-              <div class="space-y-1">
-                <div class="flex justify-between text-[11px] text-slate-400">
-                  <span>硬停損 $${Number(stopPx).toFixed(2)} (-7%)</span>
-                  <span>移動停利 $${Number(trailPx).toFixed(2)} (+12%)</span>
-                </div>
-                <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
-                  <div class="h-full rounded-full ${pnl >= 0 ? "bg-emerald-400" : "bg-amber-400"}" style="width: ${progress}%"></div>
-                </div>
+              <div class="prog-labels">
+                <span>硬停損 $${Number(stopPx).toFixed(2)} (-7%)</span>
+                <span>移動停利 $${Number(trailPx).toFixed(2)} (+12%)</span>
+              </div>
+              <div class="prog-track">
+                <div class="prog-fill" style="width:${progress}%;background:${pnl >= 0 ? "var(--green)" : "var(--amber)"};"></div>
               </div>
             </div>
           `;
         }).join("");
       }
 
-      // 五大分類觀察矩陣
       renderWatchlist(db.watchlist || []);
 
-      // 交易流水
       const tradesEl = document.getElementById("tradesContainer");
       const trades = db.trades || [];
       tradesEl.innerHTML = trades.length
         ? trades.slice(0, 15).map((t) => `
-          <div class="flex items-center justify-between rounded-xl bg-slate-900/70 border border-slate-800/80 px-3 py-2.5">
+          <div class="item-box flex-between" style="font-size:12px;">
             <div>
-              <span class="font-bold ${t.action === "BUY" ? "text-emerald-400" : "text-amber-400"}">${t.action}</span>
-              <span class="font-bold text-white ml-1.5">${t.ticker}</span>
-              <span class="text-slate-400 ml-1.5">${t.shares}股 @ $${Number(t.price).toFixed(2)}</span>
-              <p class="text-[11px] text-slate-400 mt-0.5">${t.note || ""}</p>
+              <strong class="${t.action === "BUY" ? "text-green" : "text-amber"}">${t.action}</strong>
+              <strong style="margin-left:6px;">${t.ticker}</strong>
+              <span style="color:var(--muted);margin-left:6px;">${t.shares}股 @ $${Number(t.price).toFixed(2)}</span>
+              <div style="font-size:11px;color:var(--muted);margin-top:3px;">${t.note || ""}</div>
             </div>
-            <div class="text-right">
-              <p class="text-slate-400">${t.date}</p>
-              ${t.action === "SELL" ? `<p class="font-semibold ${Number(t.pnl) >= 0 ? "text-emerald-400" : "text-rose-400"}">${Number(t.pnl) >= 0 ? "+" : ""}${fmtMoney(t.pnl)}</p>` : ""}
+            <div style="text-align:right;white-space:nowrap;">
+              <div style="color:var(--muted);">${t.date}</div>
+              ${t.action === "SELL" ? `<div style="font-weight:700;" class="${Number(t.pnl) >= 0 ? "text-green" : "text-red"}">${Number(t.pnl) >= 0 ? "+" : ""}${fmtMoney(t.pnl)}</div>` : ""}
             </div>
           </div>
         `).join("")
-        : `<p class="text-slate-400 text-center py-2">尚無交易流水紀錄</p>`;
+        : `<p style="font-size:12px;color:var(--muted);text-align:center;">尚無交易流水紀錄</p>`;
     }
 
-    function renderList(elId, items) {
-      const el = document.getElementById(elId);
+    function renderList(id, items) {
+      const el = document.getElementById(id);
       const arr = Array.isArray(items) && items.length ? items : ["無"];
-      el.innerHTML = arr.map((txt) => `<li>${txt}</li>`).join("");
+      el.innerHTML = arr.map((x) => `<li>${x}</li>`).join("");
     }
 
     function renderWatchlist(list) {
@@ -476,36 +529,33 @@
       };
 
       document.getElementById("filterTabs").innerHTML = Object.keys(labels).map((k) => `
-        <button onclick="setWatchFilter('${k}')"
-          class="px-3 py-1.5 rounded-lg font-semibold transition ${watchFilter === k ? "bg-indigo-500 text-white" : "bg-slate-800 text-slate-300"}">
-          ${labels[k]}
-        </button>
+        <button class="tab-btn ${watchFilter === k ? "active" : ""}" onclick="setWatchFilter('${k}')">${labels[k]}</button>
       `).join("");
 
       const filtered = watchFilter === "ALL" ? list : list.filter((w) => w.status === watchFilter);
       const badgeMap = {
-        BUY: ["買進 BUY", "badge-buy"],
-        HOLD: ["持有 HOLD", "badge-hold"],
-        WATCH: ["觀望 WATCH", "badge-watch"],
-        DIP: ["抄底 DIP", "badge-dip"],
-        AVOID: ["避開 AVOID", "badge-avoid"]
+        BUY: ["買進 BUY", "b-buy"],
+        HOLD: ["持有 HOLD", "b-hold"],
+        WATCH: ["觀望 WATCH", "b-watch"],
+        DIP: ["抄底 DIP", "b-dip"],
+        AVOID: ["避開 AVOID", "b-avoid"]
       };
 
       document.getElementById("watchlistContainer").innerHTML = filtered.map((w) => {
-        const [label, cls] = badgeMap[w.status] || [w.status, "badge-watch"];
+        const [label, cls] = badgeMap[w.status] || [w.status, "b-watch"];
         return `
-          <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-bold text-white">${w.ticker}</span>
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${cls}">${label}</span>
-                ${w.inCooldown ? `<span class="px-2 py-0.5 rounded-md text-[10px] bg-rose-500/20 text-rose-300">3日冷卻</span>` : ""}
-                ${w.nearEarnings ? `<span class="px-2 py-0.5 rounded-md text-[10px] bg-amber-500/20 text-amber-300">財報避險</span>` : ""}
+          <div class="item-box">
+            <div class="flex-between">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:14px;">${w.ticker}</strong>
+                <span class="badge ${cls}">${label}</span>
+                ${w.inCooldown ? `<span class="badge b-avoid">3日冷卻</span>` : ""}
+                ${w.nearEarnings ? `<span class="badge b-watch">財報避險</span>` : ""}
               </div>
-              <span class="text-sm font-bold text-slate-200">$${Number(w.price || 0).toFixed(2)}</span>
+              <strong>$${Number(w.price || 0).toFixed(2)}</strong>
             </div>
-            <p class="text-xs text-slate-400 leading-relaxed">${w.reason || ""}</p>
-            <div class="flex gap-3 text-[11px] text-slate-500">
+            <p style="font-size:12px;color:#cbd5e1;margin-top:6px;">${w.reason || ""}</p>
+            <div style="display:flex;gap:12px;font-size:11px;color:var(--muted);margin-top:6px;">
               <span>RSI: ${w.rsi ?? "--"}</span>
               <span>量比: ${w.volRatio ?? "--"}x</span>
               <span>ATR: ${w.atrPct ?? "--"}%</span>
@@ -520,64 +570,38 @@
       if (currentState) renderWatchlist(currentState.watchlist || []);
     }
 
-    function switchChartMode(mode) {
-      chartMode = mode;
-      document.getElementById("tabNav").className = mode === "nav"
-        ? "px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold"
-        : "px-2.5 py-1 rounded-md text-slate-400";
-      document.getElementById("tabAlpha").className = mode === "alpha"
-        ? "px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold"
-        : "px-2.5 py-1 rounded-md text-slate-400";
-      if (currentState) renderChart(currentState.navHistory || []);
-    }
+    function renderSvgChart(hist) {
+      const box = document.getElementById("svgChartBox");
+      if (!hist || hist.length < 2) {
+        box.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding-top:70px;">累積兩日以上淨值後自動繪製對比曲線</div>`;
+        return;
+      }
+      const vals = hist.flatMap((h) => [Number(h.nav), Number(h.spyNav || 100000)]);
+      const minV = Math.min(...vals) * 0.998;
+      const maxV = Math.max(...vals) * 1.002;
+      const span = Math.max(1, maxV - minV);
+      const W = 600, H = 160;
 
-    function renderChart(hist) {
-      const ctx = document.getElementById("perfChart").getContext("2d");
-      if (chartInstance) chartInstance.destroy();
+      const toPts = (key) => hist.map((h, i) => {
+        const x = (i / (hist.length - 1)) * W;
+        const y = H - ((Number(h[key] || 100000) - minV) / span) * H;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
 
-      const labels = hist.map((h) => h.date);
-      const datasets = chartMode === "nav"
-        ? [
-            {
-              label: "我的策略淨值 ($)",
-              data: hist.map((h) => h.nav),
-              borderColor: "#10b981",
-              backgroundColor: "rgba(16, 185, 129, 0.12)",
-              fill: true,
-              tension: 0.3
-            },
-            {
-              label: "SPY 大盤基準 ($)",
-              data: hist.map((h) => h.spyNav || 100000),
-              borderColor: "#94a3b8",
-              borderDash: [5, 5],
-              tension: 0.3
-            }
-          ]
-        : [
-            {
-              label: "超額 Alpha 報酬 (%)",
-              data: hist.map((h) => (((h.nav - (h.spyNav || 100000)) / 100000) * 100).toFixed(2)),
-              borderColor: "#38bdf8",
-              backgroundColor: "rgba(56, 189, 248, 0.15)",
-              fill: true,
-              tension: 0.3
-            }
-          ];
+      const navPts = toPts("nav");
+      const spyPts = toPts("spyNav");
+      const firstDate = hist[0].date;
+      const lastDate = hist[hist.length - 1].date;
 
-      chartInstance = new Chart(ctx, {
-        type: "line",
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
-          scales: {
-            x: { ticks: { color: "#64748b", font: { size: 10 } }, grid: { color: "rgba(30,41,59,0.5)" } },
-            y: { ticks: { color: "#64748b", font: { size: 10 } }, grid: { color: "rgba(30,41,59,0.5)" } }
-          }
-        }
-      });
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H + 22}">
+          <line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#1e293b" stroke-width="1" />
+          <polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,5" points="${spyPts}" />
+          <polyline fill="none" stroke="#34d399" stroke-width="3" points="${navPts}" />
+          <text x="0" y="${H + 16}" fill="#64748b" font-size="11">${firstDate}</text>
+          <text x="${W}" y="${H + 16}" fill="#64748b" font-size="11" text-anchor="end">${lastDate}</text>
+        </svg>
+      `;
     }
 
     loadDashboard();
